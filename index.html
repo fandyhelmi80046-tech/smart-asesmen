@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SmartAsesmen Sekolah - CBT Anti-Curang, Multi-Kelas & Nilai Rapor</title>
   <link rel="icon" type="image/jpeg" href="logo-smpn5.jpg" />
-<link rel="apple-touch-icon" href="logo-smpn5.jpg" />
+  <link rel="apple-touch-icon" href="logo-smpn5.jpg" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @media print {
@@ -582,6 +582,42 @@
       return res;
     }
 
+    var toastTimer = null;
+    function tampilkanToast(mode, pesan) {
+      var el = document.getElementById('toastSimpan');
+      var spinner = document.getElementById('toastSpinner');
+      var icon = document.getElementById('toastIcon');
+      var text = document.getElementById('toastText');
+      if (!el || !text) return;
+
+      if (toastTimer) {
+        clearTimeout(toastTimer);
+        toastTimer = null;
+      }
+
+      text.textContent = pesan;
+      el.classList.remove('hidden', 'bg-indigo-700', 'border-indigo-500', 'bg-emerald-600', 'border-emerald-400', 'bg-rose-600', 'border-rose-400', 'text-white');
+      el.classList.add('text-white');
+
+      if (mode === 'loading') {
+        el.classList.add('bg-indigo-700', 'border-indigo-500');
+        spinner.classList.remove('hidden');
+        icon.classList.add('hidden');
+      } else if (mode === 'success') {
+        el.classList.add('bg-emerald-600', 'border-emerald-400');
+        spinner.classList.add('hidden');
+        icon.textContent = '✓';
+        icon.classList.remove('hidden');
+        toastTimer = setTimeout(function() { el.classList.add('hidden'); }, 2800);
+      } else {
+        el.classList.add('bg-rose-600', 'border-rose-400');
+        spinner.classList.add('hidden');
+        icon.textContent = '!';
+        icon.classList.remove('hidden');
+        toastTimer = setTimeout(function() { el.classList.add('hidden'); }, 4500);
+      }
+    }
+
     function simpanSemuaKeDrive(silent) {
       try {
         if (typeof window.localStorage !== 'undefined') {
@@ -590,6 +626,7 @@
       } catch (e) {}
 
       if (!currentUser || currentUser.role !== 'guru') {
+        tampilkanToast('success', 'Perubahan disimpan secara lokal');
         if (!silent) alert('Semua perubahan berhasil disimpan secara lokal!');
         return;
       }
@@ -602,12 +639,16 @@
         nilai: db.nilai[nip] || []
       };
 
+      tampilkanToast('loading', 'Menyimpan perubahan ke Google Sheets...');
+
       if (typeof google !== 'undefined' && google.script && google.script.run) {
         google.script.run
           .withSuccessHandler(function(res) {
+            tampilkanToast('success', 'Perubahan berhasil disimpan!');
             if (!silent) alert((res && res.message) ? res.message : 'Semua perubahan berhasil disimpan ke Google Drive!');
           })
           .withFailureHandler(function(err) {
+            tampilkanToast('error', 'Gagal menyimpan: ' + err.message);
             if (!silent) alert('Gagal menyimpan ke Google Drive: ' + err.message);
           })
           .simpanSemuaDataGuru(nip, payloadData);
@@ -625,9 +666,11 @@
         })
       })
       .then(function() {
+        tampilkanToast('success', 'Perubahan berhasil disimpan ke Sheets!');
         if (!silent) alert('Data berhasil dikirim untuk disimpan ke Google Sheets!');
       })
       .catch(function(err) {
+        tampilkanToast('error', 'Gagal menyimpan: ' + err.message);
         if (!silent) alert('Gagal menyimpan ke Google Sheets: ' + err.message);
       });
     }
@@ -1538,5 +1581,13 @@
       pasangSensorAntiCurang();
     });
   </script>
+
+  <!-- TOAST / NOTIFIKASI MENGAMBANG (AUTO-SAVE STATUS) -->
+  <div id="toastSimpan" class="hidden fixed bottom-5 right-5 z-[100] flex items-center gap-3 px-4 py-3 rounded-xl shadow-xl border text-xs sm:text-sm font-semibold transition-all duration-300 no-print">
+    <span id="toastSpinner" class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin shrink-0"></span>
+    <span id="toastIcon" class="hidden text-base leading-none shrink-0"></span>
+    <span id="toastText">Menyimpan perubahan ke Google Sheets...</span>
+  </div>
+
 </body>
 </html>
