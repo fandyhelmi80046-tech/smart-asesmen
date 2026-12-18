@@ -600,7 +600,6 @@
         nilai: db.nilai[nip] || []
       };
 
-      // Jika dibuka langsung di dalam Google Apps Script
       if (typeof google !== 'undefined' && google.script && google.script.run) {
         google.script.run
           .withSuccessHandler(function(res) {
@@ -613,7 +612,6 @@
         return;
       }
 
-      // Jika dibuka dari GitHub Pages (mengirim data ke URL /exec via fetch)
       fetch(GAS_WEBAPP_URL, {
         method: 'POST',
         mode: 'no-cors',
@@ -625,10 +623,10 @@
         })
       })
       .then(function() {
-        alert('Data berhasil dikirim untuk disimpan ke Google Drive!');
+        alert('Data berhasil dikirim untuk disimpan ke Google Sheets!');
       })
       .catch(function(err) {
-        alert('Gagal menyimpan ke Google Drive: ' + err.message);
+        alert('Gagal menyimpan ke Google Sheets: ' + err.message);
       });
     }
 
@@ -751,7 +749,6 @@
       db.nilai[nip] = [];
       renderDropdownGuruSiswa();
 
-      // Kirim data akun guru ke Google Apps Script / Sheets
       if (typeof google !== 'undefined' && google.script && google.script.run) {
         google.script.run.simpanAkunGuru(guruBaru);
       } else {
@@ -912,7 +909,6 @@
         '</tr>';
       });
 
-      // Dropdown Mapel (Buat Asesmen, Filter Rekap, Input Manual)
       var tbodyMap = document.getElementById('tbodyMapelGuru');
       var selMap = document.getElementById('asesmenMapel');
       var filMap = document.getElementById('filterMapel');
@@ -940,7 +936,6 @@
         manMap.innerHTML = emptyOpt;
       }
 
-      // Daftar Siswa & Dropdown Input Nilai Manual
       var listSiswa = db.siswa[nip] || [];
       document.getElementById('tbodyDaftarSiswa').innerHTML = listSiswa.map(function(s) {
         return '<tr><td class="p-2 border">' + s.nisn + '</td><td class="p-2 border">' + s.nama + '</td><td class="p-2 border">' + s.kelas + '</td></tr>';
@@ -958,7 +953,6 @@
       renderRekapNilai();
     }
 
-    // HANDLER INPUT NILAI MANUAL (TP, STS, SAS)
     function handleInputNilaiManual(e) {
       e.preventDefault();
       var nip = currentUser.nip;
@@ -993,7 +987,6 @@
       switchGuruTab('nilai');
     }
 
-    // HANDLER UPLOAD CSV PESERTA DIDIK
     function handleUploadCsvSiswa(e) {
       var file = e.target.files[0];
       if (!file) return;
@@ -1012,7 +1005,6 @@
             return p.replace(/^["']|["']$/g, '').trim();
           });
           if (parts.length < 3) continue;
-          // Lewati baris header jika mengandung kata NISN
           if (i === 0 && parts[0].toUpperCase().indexOf('NISN') !== -1) continue;
 
           var nisn = parts[0];
@@ -1403,13 +1395,48 @@
       if (!sedangUjian || !activeExam) return;
       sedangUjian = false;
       var skor = hitungSkorAkhir();
-      db.nilai[currentUser.nipGuru].push({
-        waktu: new Date().toLocaleString('id-ID'), idAsesmen: activeExam.id, mapel: activeExam.mapel,
-        nisn: currentUser.nisn, nama: currentUser.nama, kelas: currentUser.kelas, jenis: activeExam.jenis, materi: activeExam.materi, skor: skor, status: statusLabel
-      });
+      var nipGuru = currentUser.nipGuru;
+
+      var dataNilai = {
+        waktu: new Date().toLocaleString('id-ID'),
+        idAsesmen: activeExam.id,
+        mapel: activeExam.mapel,
+        nisn: currentUser.nisn,
+        nama: currentUser.nama,
+        kelas: currentUser.kelas,
+        jenis: activeExam.jenis,
+        materi: activeExam.materi,
+        skor: skor,
+        status: statusLabel
+      };
+
+      if (!db.nilai[nipGuru]) db.nilai[nipGuru] = [];
+      db.nilai[nipGuru].push(dataNilai);
+
+      // Kirim otomatis ke Google Sheets (MASTER_NILAI)
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run.simpanSatuNilaiSiswa(nipGuru, dataNilai);
+      } else {
+        fetch(GAS_WEBAPP_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'simpanNilaiSiswa',
+            nip: nipGuru,
+            nilai: dataNilai
+          })
+        }).catch(function(err) {
+          console.error('Gagal kirim nilai ke Sheets:', err);
+        });
+      }
+
       keluarFullscreen();
-      if (statusLabel.indexOf('Curang') !== -1) alert('TERDETEKSI KECURANGAN!\nAnda meninggalkan layar ujian. Jawaban otomatis terkirim dengan skor sementara: ' + skor + '.');
-      else alert('Ujian Selesai!\nNilai objektif Anda: ' + skor);
+      if (statusLabel.indexOf('Curang') !== -1) {
+        alert('TERDETEKSI KECURANGAN!\nAnda meninggalkan layar ujian. Jawaban otomatis terkirim dengan skor sementara: ' + skor + '.');
+      } else {
+        alert('Ujian Selesai!\nNilai objektif Anda: ' + skor + '\nNilai telah dikirim ke guru.');
+      }
       logout();
     }
 
@@ -1424,7 +1451,6 @@
     }
 
     function muatDataGuruDariServer() {
-      // Jika dibuka langsung di dalam Google Apps Script
       if (typeof google !== 'undefined' && google.script && google.script.run) {
         google.script.run
           .withSuccessHandler(function(data) {
@@ -1434,7 +1460,6 @@
         return;
       }
 
-      // Jika dibuka dari Vercel / GitHub Pages
       fetch(GAS_WEBAPP_URL + '?action=getAllData')
         .then(function(res) { return res.json(); })
         .then(function(json) {
@@ -1451,7 +1476,6 @@
       if (!data) return;
       gabungkanDaftarGuru(data.guru || []);
 
-      // Gabungkan Mapel, Siswa, Asesmen (Soal), dan Nilai dari Google Sheets
       ['mapel', 'siswa', 'asesmen', 'nilai'].forEach(function(key) {
         if (data[key] && typeof data[key] === 'object') {
           Object.keys(data[key]).forEach(function(nip) {
