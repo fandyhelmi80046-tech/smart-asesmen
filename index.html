@@ -842,6 +842,7 @@
       if (confirm('Hapus kelas ini dari paket soal?')) {
         db.asesmen[currentUser.nip][idx].kelasTokens.splice(kIdx, 1);
         refreshSemuaDataGuru();
+        simpanSemuaKeDrive(true);
       }
     }
 
@@ -864,6 +865,7 @@
       if (!isNaN(num) && num >= 0 && num <= 100) {
         db.mapel[currentUser.nip][idx].kkm = num;
         refreshSemuaDataGuru();
+        simpanSemuaKeDrive(true);
       }
     }
 
