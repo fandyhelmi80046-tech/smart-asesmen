@@ -155,6 +155,9 @@
         <button type="button" onclick="switchGuruTab('buat')" id="gTabBuat" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100">+ Buat Asesmen (5 Tipe Soal)</button>
         <button type="button" onclick="switchGuruTab('manual')" id="gTabManual" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100">+ Input Nilai Manual</button>
         <button type="button" onclick="switchGuruTab('nilai')" id="gTabNilai" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100">Rekap Nilai, Rapor &amp; PDF</button>
+        <button type="button" onclick="switchGuruTab('pelanggaran')" id="gTabPelanggaran" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-1.5">
+          ⚠ Pelanggaran Ujian <span id="badgeJmlPelanggaran" class="hidden bg-rose-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+        </button>
       </div>
 
       <!-- TAB 2A: MASTER SOAL (MULTI-KELAS + TOKEN BERBEDA TIAP KELAS) -->
@@ -458,6 +461,37 @@
           </div>
         </div>
       </div>
+
+      <!-- TAB 2F: PEMBERITAHUAN PELANGGARAN UJIAN & RESET -->
+      <div id="guruPanelPelanggaran" class="hidden bg-white rounded-xl border border-rose-200 shadow-sm p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-rose-100 pb-3">
+          <div>
+            <h2 class="text-lg font-bold text-rose-700 flex items-center gap-2">⚠ Pemberitahuan Pelanggaran Ujian Siswa</h2>
+            <p class="text-xs text-slate-500">Menampilkan catatan pelanggaran siswa (pindah tab, keluar fullscreen, keluar aplikasi) selama ujian berlangsung. Guru dapat melakukan <strong>Reset Ujian</strong> agar siswa dapat mengulang dari awal.</p>
+          </div>
+          <div class="flex gap-2 no-print">
+            <button type="button" onclick="renderPelanggaranGuru()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-2 rounded-lg">🔄 Segarkan</button>
+            <button type="button" onclick="hapusSemuaPelanggaran()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold px-3 py-2 rounded-lg">🗑 Bersihkan Riwayat</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse min-w-[760px]">
+            <thead>
+              <tr class="bg-rose-50 text-rose-900 uppercase">
+                <th class="p-2.5 border">Waktu Kejadian</th>
+                <th class="p-2.5 border">NISN / Nama Siswa</th>
+                <th class="p-2.5 border text-center">Kelas</th>
+                <th class="p-2.5 border">Ujian (Mapel &amp; Jenis)</th>
+                <th class="p-2.5 border">Jenis Pelanggaran</th>
+                <th class="p-2.5 border text-center">Status / Tindakan</th>
+                <th class="p-2.5 border text-center no-print">Reset Ujian</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyPelanggaranGuru"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <!-- ==================== 3. RUANG UJIAN FULLSCREEN (1 HALAMAN 1 SOAL) ==================== -->
@@ -527,6 +561,27 @@
           </div>
         </div>
       </div>
+
+      <!-- MODAL PERINGATAN KERAS ANTI-CURANG (PELANGGARAN 1 - 3) -->
+      <div id="modalPeringatanCurang" class="hidden fixed inset-0 bg-rose-950/85 backdrop-blur-sm z-[80] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border-4 border-rose-600 w-full max-w-md overflow-hidden text-center">
+          <div class="bg-rose-600 text-white px-6 py-4">
+            <div class="text-4xl mb-1">⚠️</div>
+            <h4 class="font-extrabold text-lg uppercase tracking-wide">Peringatan Keras!</h4>
+            <p id="peringatanHitungan" class="text-xs font-bold bg-rose-800 inline-block px-3 py-1 rounded-full mt-1">Pelanggaran 1 dari 3</p>
+          </div>
+          <div class="p-6 space-y-4">
+            <p id="peringatanAlasan" class="text-sm font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3"></p>
+            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+              Anda terdeteksi meninggalkan layar ujian. Anda hanya memiliki <strong id="sisaKesempatanText" class="text-rose-700">2 kesempatan</strong> lagi.<br />
+              <span class="font-bold text-rose-700">Pada pelanggaran ke-4, jawaban Anda akan otomatis dikirim dan Anda dikeluarkan ke menu login!</span>
+            </p>
+            <button type="button" onclick="tutupPeringatanLanjutUjian()" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 rounded-xl text-sm shadow transition">
+              Saya Mengerti, Kembali ke Layar Penuh
+            </button>
+          </div>
+        </div>
+      </div>
     </section>
 
   </main>
@@ -546,7 +601,8 @@
       mapel: {},
       siswa: {},
       asesmen: {},
-      nilai: {}
+      nilai: {},
+      pelanggaran: {}
     };
 
     var currentUser = null;
@@ -559,6 +615,9 @@
     var counterSoalId = 0;
     var timerInterval = null;
     var sisaDetikUjian = 0;
+    var jumlahPelanggaran = 0;
+    var MAX_KESEMPATAN_CURANG = 3;
+    var pelanggaranLockUntil = 0;
 
     function labelJenis(jenis) {
       if (jenis === 'TP') return 'Penilaian Formatif';
@@ -649,7 +708,8 @@
         mapel: db.mapel[nip] || [],
         siswa: db.siswa[nip] || [],
         asesmen: db.asesmen[nip] || [],
-        nilai: db.nilai[nip] || []
+        nilai: db.nilai[nip] || [],
+        pelanggaran: db.pelanggaran[nip] || []
       };
 
       tampilkanToast('loading', 'Menyimpan perubahan ke Google Sheets...');
@@ -903,15 +963,26 @@
     }
 
     function switchGuruTab(tab) {
-      var list = ['master', 'siswa', 'buat', 'manual', 'nilai'];
+      var list = ['master', 'siswa', 'buat', 'manual', 'nilai', 'pelanggaran'];
       for (var i = 0; i < list.length; i++) {
         var t = list[i];
-        document.getElementById('gTab' + cap(t)).className = (t === tab)
-          ? 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 text-white'
-          : 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100';
-        document.getElementById('guruPanel' + cap(t)).classList.toggle('hidden', t !== tab);
+        var btn = document.getElementById('gTab' + cap(t));
+        if (btn) {
+          if (t === tab) {
+            btn.className = (t === 'pelanggaran'
+              ? 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-rose-600 text-white flex items-center gap-1.5'
+              : 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 text-white');
+          } else {
+            btn.className = (t === 'pelanggaran'
+              ? 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-1.5'
+              : 'px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100');
+          }
+        }
+        var pnl = document.getElementById('guruPanel' + cap(t));
+        if (pnl) pnl.classList.toggle('hidden', t !== tab);
       }
       if (tab === 'nilai') renderRekapNilai();
+      if (tab === 'pelanggaran') renderPelanggaranGuru();
     }
 
     function tambahKelasKeSoal(idx) {
@@ -1079,6 +1150,7 @@
       updateDropdownAsesmenUntukSoal();
       updateDropdownAsesmenManual();
       renderRekapNilai();
+      renderPelanggaranGuru();
     }
 
     function updateDropdownAsesmenUntukSoal() {
@@ -1499,6 +1571,8 @@
       activeExam = exam;
       currentSoalIdx = 0;
       jawabanSiswa = {};
+      jumlahPelanggaran = 0;
+      pelanggaranLockUntil = Date.now() + 1500;
       sedangUjian = true;
       masukFullscreen();
       document.getElementById('ujianAktifJudul').textContent = labelJenis(activeExam.jenis) + ' — ' + activeExam.mapel + ': ' + activeExam.materi;
@@ -1754,10 +1828,129 @@
       if (confirm('Yakin ingin menyelesaikan ujian dan mengirim jawaban?')) kirimDanKunciUjian('Selesai');
     }
 
+    function catatPelanggaranSiswa(alasan, tindakan) {
+      if (!activeExam || !currentUser) return;
+      var nipGuru = currentUser.nipGuru;
+      if (!db.pelanggaran[nipGuru]) db.pelanggaran[nipGuru] = [];
+      db.pelanggaran[nipGuru].push({
+        id: 'PL-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        waktu: new Date().toLocaleString('id-ID'),
+        nisn: currentUser.nisn,
+        nama: currentUser.nama,
+        kelas: currentUser.kelas,
+        idAsesmen: activeExam.id,
+        mapel: activeExam.mapel,
+        jenis: activeExam.jenis,
+        materi: activeExam.materi,
+        alasan: alasan,
+        pelanggaranKe: jumlahPelanggaran,
+        tindakan: tindakan
+      });
+      try {
+        if (typeof window.localStorage !== 'undefined') {
+          window.localStorage.setItem('smartAsesmenDB_v4', JSON.stringify(db));
+        }
+      } catch (e) {}
+    }
+
+    function tanganiPelanggaranCurang(alasan) {
+      if (!sedangUjian || !activeExam) return;
+      var now = Date.now();
+      if (now < pelanggaranLockUntil) return;
+      pelanggaranLockUntil = now + 2000;
+
+      jumlahPelanggaran++;
+      if (jumlahPelanggaran <= MAX_KESEMPATAN_CURANG) {
+        var sisa = MAX_KESEMPATAN_CURANG - jumlahPelanggaran;
+        catatPelanggaranSiswa(alasan, 'Peringatan ' + jumlahPelanggaran + ' dari ' + MAX_KESEMPATAN_CURANG);
+        document.getElementById('peringatanHitungan').textContent = 'Pelanggaran ' + jumlahPelanggaran + ' dari ' + MAX_KESEMPATAN_CURANG;
+        document.getElementById('peringatanAlasan').textContent = 'Deteksi: ' + alasan;
+        document.getElementById('sisaKesempatanText').textContent = sisa > 0 ? (sisa + ' kesempatan') : 'kesempatan terakhir (0 tersisa)';
+        document.getElementById('modalPeringatanCurang').classList.remove('hidden');
+      } else {
+        catatPelanggaranSiswa(alasan, 'Pelanggaran ke-4 (Otomatis Kirim & Keluar)');
+        kirimDanKunciUjian('Terdeteksi Curang (' + alasan + ' - Pelanggaran ke-4)');
+      }
+    }
+
+    function tutupPeringatanLanjutUjian() {
+      document.getElementById('modalPeringatanCurang').classList.add('hidden');
+      pelanggaranLockUntil = Date.now() + 1500;
+      masukFullscreen();
+    }
+
+    function renderPelanggaranGuru() {
+      if (!currentUser || currentUser.role !== 'guru') return;
+      var nip = currentUser.nip;
+      var list = db.pelanggaran[nip] || [];
+      var badge = document.getElementById('badgeJmlPelanggaran');
+      if (badge) {
+        if (list.length > 0) {
+          badge.textContent = list.length;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+      var tbody = document.getElementById('tbodyPelanggaranGuru');
+      if (!tbody) return;
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-400 italic border">Belum ada catatan pelanggaran ujian siswa.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.slice().reverse().map(function(p, rIdx) {
+        var realIdx = list.length - 1 - rIdx;
+        var isKunci = (p.tindakan || '').indexOf('Pelanggaran ke-4') !== -1 || Number(p.pelanggaranKe) >= 4;
+        var stClass = isKunci ? 'bg-rose-600 text-white' : 'bg-amber-100 text-amber-800';
+        return '<tr>' +
+          '<td class="p-2.5 border whitespace-nowrap">' + p.waktu + '</td>' +
+          '<td class="p-2.5 border"><strong>' + p.nama + '</strong><br><span class="text-[10px] text-slate-500">' + p.nisn + '</span></td>' +
+          '<td class="p-2.5 border text-center">' + p.kelas + '</td>' +
+          '<td class="p-2.5 border">' + labelJenis(p.jenis) + ' — ' + p.mapel + '<br><span class="text-[10px] text-slate-500">' + p.materi + '</span></td>' +
+          '<td class="p-2.5 border font-semibold text-rose-700">' + p.alasan + '</td>' +
+          '<td class="p-2.5 border text-center"><span class="text-[10px] font-bold px-2 py-0.5 rounded ' + stClass + '">' + p.tindakan + '</span></td>' +
+          '<td class="p-2.5 border text-center no-print">' +
+            '<button type="button" onclick="resetUjianSiswaPelanggar(' + realIdx + ')" class="text-[10px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-2.5 py-1.5 rounded-lg transition">↺ Reset &amp; Izinkan Ulang</button>' +
+          '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    function resetUjianSiswaPelanggar(idx) {
+      var nip = currentUser.nip;
+      var list = db.pelanggaran[nip] || [];
+      var p = list[idx];
+      if (!p) return;
+      if (!confirm('Reset ujian untuk ' + p.nama + ' (' + p.kelas + ') pada ujian ' + labelJenis(p.jenis) + ' - ' + p.mapel + '?
+Nilai sebelumnya (jika ada) akan dihapus agar siswa bisa memulai ujian dari awal.')) return;
+
+      if (db.nilai[nip]) {
+        db.nilai[nip] = db.nilai[nip].filter(function(n) {
+          return !(n.nisn === p.nisn && n.idAsesmen === p.idAsesmen);
+        });
+      }
+      db.pelanggaran[nip] = list.filter(function(x) {
+        return !(x.nisn === p.nisn && x.idAsesmen === p.idAsesmen);
+      });
+      renderPelanggaranGuru();
+      renderRekapNilai();
+      simpanSemuaKeDrive(true);
+      tampilkanToast('success', 'Ujian ' + p.nama + ' berhasil direset. Siswa dapat mengulang dari awal.');
+    }
+
+    function hapusSemuaPelanggaran() {
+      var nip = currentUser.nip;
+      if (!(db.pelanggaran[nip] || []).length) return;
+      if (!confirm('Hapus seluruh riwayat pemberitahuan pelanggaran?')) return;
+      db.pelanggaran[nip] = [];
+      renderPelanggaranGuru();
+      simpanSemuaKeDrive(true);
+    }
+
     function pasangSensorAntiCurang() {
-      document.addEventListener('visibilitychange', function() { if (sedangUjian && document.hidden) kirimDanKunciUjian('Terdeteksi Curang (Pindah Tab)'); });
-      document.addEventListener('fullscreenchange', function() { if (sedangUjian && !document.fullscreenElement) kirimDanKunciUjian('Terdeteksi Curang (Keluar Fullscreen)'); });
-      window.addEventListener('blur', function() { if (sedangUjian) kirimDanKunciUjian('Terdeteksi Curang (Keluar Aplikasi)'); });
+      document.addEventListener('visibilitychange', function() { if (sedangUjian && document.hidden) tanganiPelanggaranCurang('Pindah Tab / Minimize Browser'); });
+      document.addEventListener('fullscreenchange', function() { if (sedangUjian && !document.fullscreenElement) tanganiPelanggaranCurang('Keluar dari Layar Penuh (Fullscreen)'); });
+      window.addEventListener('blur', function() { if (sedangUjian) tanganiPelanggaranCurang('Keluar dari Jendela / Aplikasi Ujian'); });
     }
 
     function muatDataGuruDariServer() {
@@ -1786,7 +1979,7 @@
       if (!data) return;
       gabungkanDaftarGuru(data.guru || []);
 
-      ['mapel', 'siswa', 'asesmen', 'nilai'].forEach(function(key) {
+      ['mapel', 'siswa', 'asesmen', 'nilai', 'pelanggaran'].forEach(function(key) {
         if (data[key] && typeof data[key] === 'object') {
           Object.keys(data[key]).forEach(function(nip) {
             db[key][nip] = data[key][nip];
@@ -1808,6 +2001,7 @@
         if (!db.siswa[g.nip]) db.siswa[g.nip] = [];
         if (!db.asesmen[g.nip]) db.asesmen[g.nip] = [];
         if (!db.nilai[g.nip]) db.nilai[g.nip] = [];
+        if (!db.pelanggaran[g.nip]) db.pelanggaran[g.nip] = [];
       });
       renderDropdownGuruSiswa();
     }
