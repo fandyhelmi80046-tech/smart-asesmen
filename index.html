@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartAsesmen Sekolah - CBT Anti-Curang, Multi-Kelas & Nilai Rapor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; color: black !important; }
+      .print-card { box-shadow: none !important; border: none !important; padding: 0 !important; }
+    }
+    .no-select {
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans">
+
+  <!-- HEADER UTAMA -->
+  <header id="mainHeader" class="bg-indigo-700 text-white shadow-md no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight">SmartAsesmen Sekolah (CBT)</h1>
+        <p class="text-xs text-indigo-200">Asesmen TP, STS &amp; SAS • Multi-Kelas, KKM, Token &amp; Nilai Rapor</p>
+      </div>
+      <div id="userHeaderInfo" class="hidden items-center gap-2">
+        <button type="button" id="btnSimpanDrive" onclick="simpanSemuaKeDrive()" class="hidden text-xs bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-lg font-bold transition shadow">
+          💾 Simpan ke Drive
+        </button>
+        <span id="headerUserName" class="text-sm font-medium bg-indigo-800 px-3 py-1 rounded-full"></span>
+        <button type="button" onclick="logout()" class="text-xs bg-rose-500 hover:bg-rose-600 px-3 py-1.5 rounded-lg font-semibold transition">Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6">
+
+    <!-- ==================== 1. HALAMAN AUTENTIKASI ==================== -->
+    <section id="authSection" class="max-w-md mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden mt-6 no-print">
+      <div class="flex border-b border-slate-200 text-sm font-semibold">
+        <button type="button" id="tabAuthSiswa" class="flex-1 py-3 bg-indigo-50 text-indigo-700 border-b-2 border-indigo-600 cursor-pointer">Login Siswa</button>
+        <button type="button" id="tabAuthGuru" class="flex-1 py-3 text-slate-500 hover:text-slate-700 cursor-pointer">Login Guru</button>
+        <button type="button" id="tabAuthDaftar" class="flex-1 py-3 text-slate-500 hover:text-slate-700 cursor-pointer">Daftar Guru</button>
+      </div>
+
+      <div class="p-6">
+        <!-- TAHAP 1: LOGIN SISWA -->
+        <form id="formLoginSiswa" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Guru</label>
+            <select id="siswaSelectGuru" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">NISN (Sebagai Password)</label>
+            <input type="text" id="siswaNisn" required placeholder="Contoh: 0081234567" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg text-sm transition">Cek Data Siswa</button>
+        </form>
+
+        <!-- TAHAP 2: KONFIRMASI DATA SISWA -->
+        <div id="boxKonfirmasiSiswa" class="hidden space-y-4">
+          <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-4 space-y-2 text-sm">
+            <div class="text-xs font-bold text-indigo-800 uppercase tracking-wide mb-2">Konfirmasi Data Peserta Ujian</div>
+            <div class="flex justify-between"><span class="text-slate-500">Nama Lengkap</span><span id="konfNama" class="font-bold text-slate-800 text-right"></span></div>
+            <div class="flex justify-between"><span class="text-slate-500">NISN</span><span id="konfNisn" class="font-bold text-slate-800"></span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Kelas / Rombel</span><span id="konfKelas" class="font-bold text-slate-800"></span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Guru</span><span id="konfGuru" class="font-bold text-indigo-700 text-right"></span></div>
+          </div>
+          <p class="text-xs text-slate-500 text-center">Apakah data diri di atas sudah benar?</p>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" onclick="kembaliKeLoginSiswa()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-2.5 rounded-lg text-xs transition">Salah, Periksa NISN</button>
+            <button type="button" onclick="lanjutKeToken()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg text-xs transition">Benar, Lanjut Token</button>
+          </div>
+        </div>
+
+        <!-- TAHAP 3: INPUT TOKEN UJIAN -->
+        <form id="formInputToken" class="hidden space-y-4">
+          <div class="bg-amber-50 border border-amber-200 text-amber-800 text-xs p-3 rounded-lg">
+            <strong>Perhatian:</strong> Setelah token valid, ujian langsung dimulai dalam mode <strong>Layar Penuh (Fullscreen) Anti-Curang</strong>.
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Masukkan Token Ujian Kelas Anda</label>
+            <input type="text" id="inputTokenSiswa" required placeholder="Contoh: MTK7A1" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-center text-lg font-bold tracking-widest uppercase focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" onclick="kembaliKeLoginSiswa()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-2.5 rounded-lg text-xs transition">Kembali</button>
+            <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-lg text-xs transition">Mulai Ujian</button>
+          </div>
+        </form>
+
+        <!-- LOGIN GURU -->
+        <form id="formLoginGuru" class="space-y-4 hidden">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">NIP</label>
+            <input type="text" id="loginNip" required placeholder="Masukkan NIP" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+            <input type="password" id="loginPass" required placeholder="Masukkan Password" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg text-sm transition">Masuk Dashboard Guru</button>
+        </form>
+
+        <!-- DAFTAR GURU (TANPA MAPEL & KKM) -->
+        <form id="formDaftarGuru" class="space-y-4 hidden">
+          <div class="bg-blue-50 text-blue-800 text-xs p-3 rounded-lg">
+            Data <strong>Mata Pelajaran &amp; KKM</strong> akan Anda tambahkan sendiri di dalam dasbor guru setelah login.
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap &amp; Gelar</label>
+            <input type="text" id="regNama" required placeholder="Contoh: Budi Santoso, S.Pd" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">NIP</label>
+            <input type="text" id="regNip" required placeholder="Masukkan NIP" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+            <input type="password" id="regPass" required placeholder="Buat Password" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg text-sm transition">Daftar Akun Guru</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== 2. DASHBOARD GURU / ADMIN ==================== -->
+    <section id="guruDashboard" class="hidden space-y-6">
+      <div class="flex flex-wrap gap-2 bg-white p-2 rounded-xl border border-slate-200 shadow-sm no-print">
+        <button type="button" onclick="switchGuruTab('master')" id="gTabMaster" class="px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white">Master Soal, Tuas &amp; Token</button>
+        <button type="button" onclick="switchGuruTab('siswa')" id="gTabSiswa" class="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100">Mapel (KKM) &amp; Siswa</button>
+        <button type="button" onclick="switchGuruTab('buat')" id="gTabBuat" class="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100">+ Buat Asesmen (5 Tipe Soal)</button>
+        <button type="button" onclick="switchGuruTab('manual')" id="gTabManual" class="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100">+ Input Nilai Manual</button>
+        <button type="button" onclick="switchGuruTab('nilai')" id="gTabNilai" class="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100">Rekap Nilai, Rapor &amp; PDF</button>
+      </div>
+
+      <!-- TAB 2A: MASTER SOAL (MULTI-KELAS + TOKEN BERBEDA TIAP KELAS) -->
+      <div id="guruPanelMaster" class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+          <div>
+            <h2 class="text-lg font-bold">Master Soal Asesmen</h2>
+            <p class="text-xs text-slate-500">Satu paket soal bisa dipakai banyak kelas dengan <strong>Token Ujian berbeda tiap kelas</strong>.</p>
+          </div>
+          <div class="flex gap-2 no-print">
+            <button type="button" onclick="simpanSemuaKeDrive()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-lg">💾 Simpan Semua</button>
+            <button type="button" onclick="window.print()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-lg">🖨️ Cetak PDF</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-600 text-xs uppercase">
+                <th class="p-3 border">Jenis</th>
+                <th class="p-3 border">Mata Pelajaran</th>
+                <th class="p-3 border">Topik / Materi &amp; TP</th>
+                <th class="p-3 border text-center">Jml Soal</th>
+                <th class="p-3 border">Kelas &amp; Token Ujian (Per Kelas)</th>
+                <th class="p-3 border text-center no-print">Tuas Ujian</th>
+                <th class="p-3 border text-center no-print">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyMasterSoal" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 2B: MAPEL (KKM) & PESERTA DIDIK (+ UPLOAD CSV) -->
+      <div id="guruPanelSiswa" class="hidden grid grid-cols-1 md:grid-cols-2 gap-6 no-print">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+          <h2 class="text-base font-bold mb-1">Mata Pelajaran &amp; KKM</h2>
+          <p class="text-xs text-slate-500 mb-3">KKM digunakan untuk menentukan status <strong>Tuntas</strong> atau <strong>Remedial</strong>.</p>
+          <form id="formTambahMapel" class="flex gap-2 mb-4">
+            <input type="text" id="newMapelName" required placeholder="Nama mata pelajaran" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            <input type="number" id="newMapelKkm" required min="0" max="100" value="70" placeholder="KKM" class="w-20 border border-slate-300 rounded-lg px-2 py-2 text-sm text-center" />
+            <button type="submit" class="bg-indigo-600 text-white text-xs font-semibold px-4 rounded-lg">Tambah</button>
+          </form>
+          <table class="w-full text-xs text-left border-collapse">
+            <thead><tr class="bg-slate-100"><th class="p-2 border">Mata Pelajaran</th><th class="p-2 border text-center">KKM</th><th class="p-2 border text-center">Ubah KKM</th></tr></thead>
+            <tbody id="tbodyMapelGuru"></tbody>
+          </table>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-bold">Peserta Didik (NISN)</h2>
+            <div class="flex gap-1.5">
+              <label class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-3 py-1.5 rounded-lg cursor-pointer">
+                📤 Upload CSV
+                <input type="file" id="uploadCsvSiswa" accept=".csv,text/csv" class="hidden" onchange="handleUploadCsvSiswa(event)" />
+              </label>
+              <button type="button" onclick="eksporCsvSiswa()" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3 py-1.5 rounded-lg">📥 Ekspor CSV</button>
+            </div>
+          </div>
+
+          <div class="text-[11px] bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-600">
+            <strong>Format CSV Upload:</strong> <code>NISN,Nama_Lengkap,Kelas</code> (contoh: <code>0081112223,Budi Setiawan,VII-A</code>). Baris pertama header otomatis dilewati.
+          </div>
+
+          <form id="formTambahSiswa" class="grid grid-cols-3 gap-2">
+            <input type="text" id="newSiswaNisn" required placeholder="NISN" class="border border-slate-300 rounded-lg px-2 py-2 text-xs" />
+            <input type="text" id="newSiswaNama" required placeholder="Nama Lengkap" class="border border-slate-300 rounded-lg px-2 py-2 text-xs" />
+            <select id="newSiswaKelas" required class="border border-slate-300 rounded-lg px-2 py-2 text-xs bg-white"></select>
+            <button type="submit" class="col-span-3 bg-indigo-600 text-white text-xs font-semibold py-2 rounded-lg">Daftarkan Siswa Manual</button>
+          </form>
+
+          <div class="overflow-x-auto max-h-60">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead><tr class="bg-slate-100"><th class="p-2 border">NISN</th><th class="p-2 border">Nama</th><th class="p-2 border">Kelas</th></tr></thead>
+              <tbody id="tbodyDaftarSiswa"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2C: BUAT ASESMEN -->
+      <div id="guruPanelBuat" class="hidden bg-white rounded-xl border border-slate-200 shadow-sm p-6 max-w-4xl no-print">
+        <h2 class="text-lg font-bold mb-1">Buat Asesmen Baru</h2>
+        <p class="text-xs text-slate-500 mb-5">Mendukung Pilihan Ganda, PG Kompleks, Benar/Salah, Menjodohkan, Essay &amp; Upload Gambar Stimulus.</p>
+        <form id="formBuatAsesmen" class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Jenis Asesmen</label>
+              <select id="jenisAsesmen" onchange="toggleKondisionalTP()" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+                <option value="TP">Asesmen TP (Per Tujuan Pembelajaran)</option>
+                <option value="STS">Sumatif Tengah Semester (STS)</option>
+                <option value="SAS">Sumatif Akhir Semester (SAS)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Mata Pelajaran</label>
+              <select id="asesmenMapel" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Kelas Pertama</label>
+              <select id="asesmenKelas" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+            </div>
+          </div>
+
+          <div id="blokKondisionalTP" class="p-4 bg-indigo-50 border border-indigo-200 rounded-xl space-y-3">
+            <div class="text-xs font-bold text-indigo-800">Wajib diisi untuk Asesmen TP:</div>
+            <input type="text" id="inputMateri" placeholder="Topik / Bab / Materi *" class="w-full border border-indigo-300 rounded-lg px-3 py-2 text-sm bg-white" />
+            <textarea id="inputTP" rows="2" placeholder="Tujuan Pembelajaran (TP) *" class="w-full border border-indigo-300 rounded-lg px-3 py-2 text-sm bg-white"></textarea>
+          </div>
+
+          <div id="blokJudulSumatif" class="hidden">
+            <label class="block text-xs font-semibold mb-1">Judul Ujian Sumatif (Opsional)</label>
+            <input type="text" id="inputJudulSumatif" placeholder="Contoh: STS Ganjil 2026/2027" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+
+          <div class="pt-4 border-t border-slate-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="text-sm font-bold">Daftar Butir Soal</h3>
+              <button type="button" onclick="tambahBarisSoal()" class="text-xs bg-indigo-600 text-white hover:bg-indigo-700 font-semibold px-3 py-1.5 rounded-lg">+ Tambah Soal</button>
+            </div>
+            <div id="containerButirSoal" class="space-y-4"></div>
+          </div>
+
+          <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg text-sm transition">
+            Simpan Asesmen ke Master Soal
+          </button>
+        </form>
+      </div>
+
+      <!-- TAB 2D: INPUT NILAI MANUAL (TP, STS, SAS) -->
+      <div id="guruPanelManual" class="hidden bg-white rounded-xl border border-slate-200 shadow-sm p-6 max-w-2xl no-print">
+        <h2 class="text-lg font-bold mb-1">Input Nilai Manual (TP, STS, SAS)</h2>
+        <p class="text-xs text-slate-500 mb-5">Gunakan menu ini untuk memasukkan nilai ujian tertulis, praktik, tugas, atau remedial. Nilai otomatis tergabung ke <strong>Rekap Nilai &amp; Nilai Rapor</strong>.</p>
+        <form id="formInputManual" class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Pilih Peserta Didik</label>
+              <select id="manualSiswa" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Mata Pelajaran</label>
+              <select id="manualMapel" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Jenis Penilaian</label>
+              <select id="manualJenis" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+                <option value="TP">Penilaian TP (Tujuan Pembelajaran)</option>
+                <option value="STS">Sumatif Tengah Semester (STS)</option>
+                <option value="SAS">Sumatif Akhir Semester (SAS)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Skor Nilai (0 - 100)</label>
+              <input type="number" id="manualSkor" required min="0" max="100" placeholder="Contoh: 85" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold mb-1">Materi / Keterangan Penilaian</label>
+            <input type="text" id="manualMateri" required placeholder="Contoh: TP 3 - Pecahan / Nilai Praktik / STS Ganjil" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+
+          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg text-sm transition">
+            Simpan Nilai Manual ke Rekap
+          </button>
+        </form>
+      </div>
+
+      <!-- TAB 2E: REKAP NILAI, INFO KKM CETAK, RAPOR & RESET -->
+      <div id="guruPanelNilai" class="hidden bg-white rounded-xl border border-slate-200 shadow-sm p-6 print-card space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b pb-3">
+          <div>
+            <h2 class="text-lg font-bold">Rekapitulasi Nilai &amp; Laporan Rapor</h2>
+            <p id="infoCetakGuru" class="text-xs text-slate-600"></p>
+            <p id="infoCetakKkm" class="text-xs font-bold text-indigo-700 mt-0.5"></p>
+          </div>
+          <div class="flex gap-2 no-print">
+            <button type="button" onclick="simpanSemuaKeDrive()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-lg">💾 Simpan ke Drive</button>
+            <button type="button" onclick="window.print()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold px-4 py-2 rounded-lg">📄 Cetak Laporan PDF</button>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 no-print">
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Filter Kelas</label>
+              <select id="filterKelas" onchange="renderRekapNilai()" class="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Filter Mata Pelajaran</label>
+              <select id="filterMapel" onchange="renderRekapNilai()" class="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Mode Cetak / Jenis</label>
+              <select id="filterJenis" onchange="renderRekapNilai()" class="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white">
+                <option value="SEMUA_RAPOR">Cetak Semua (TP, STS, SAS + Nilai Rapor)</option>
+                <option value="TP">Hanya Asesmen TP</option>
+                <option value="STS">Hanya Sumatif Tengah Semester (STS)</option>
+                <option value="SAS">Hanya Sumatif Akhir Semester (SAS)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Opsi Rumus Nilai Rapor</label>
+              <select id="opsiRumusRapor" onchange="toggleInputBobot();renderRekapNilai();" class="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white">
+                <option value="RATA_RATA">Rata-rata</option>
+                <option value="PEMBOBOTAN">Pembobotan (%)</option>
+                <option value="PERSENTASE_TP">Persentase Ketercapaian (≥ KKM)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="boxInputBobot" class="hidden pt-2 border-t border-slate-200 flex flex-wrap items-center gap-4 text-xs">
+            <span class="font-bold text-indigo-700">Bobot Asesmen (%):</span>
+            <label>TP: <input type="number" id="bobotTP" value="40" min="0" max="100" onchange="renderRekapNilai()" class="w-16 border rounded px-2 py-1 text-center bg-white" />%</label>
+            <label>STS: <input type="number" id="bobotSTS" value="30" min="0" max="100" onchange="renderRekapNilai()" class="w-16 border rounded px-2 py-1 text-center bg-white" />%</label>
+            <label>SAS: <input type="number" id="bobotSAS" value="30" min="0" max="100" onchange="renderRekapNilai()" class="w-16 border rounded px-2 py-1 text-center bg-white" />%</label>
+          </div>
+        </div>
+
+        <div id="boxTabelRapor" class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-indigo-800">Ringkasan Nilai Rapor (TP, STS &amp; SAS)</h3>
+            <span id="labelRumusAktif" class="text-[11px] font-semibold bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full"></span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-indigo-50 text-indigo-900 uppercase">
+                  <th class="p-2.5 border">NISN</th>
+                  <th class="p-2.5 border">Nama Siswa</th>
+                  <th class="p-2.5 border text-center">Kelas</th>
+                  <th class="p-2.5 border text-center">KKM</th>
+                  <th class="p-2.5 border text-center">Nilai TP</th>
+                  <th class="p-2.5 border text-center">STS</th>
+                  <th class="p-2.5 border text-center">SAS</th>
+                  <th class="p-2.5 border text-center bg-indigo-100">Nilai Rapor</th>
+                  <th class="p-2.5 border text-center">Keterangan</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyNilaiRapor"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="space-y-2 pt-2">
+          <h3 class="text-sm font-bold text-slate-700">Rincian Hasil Per Asesmen</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 uppercase text-slate-600">
+                  <th class="p-2.5 border">Waktu</th>
+                  <th class="p-2.5 border">NISN / Nama</th>
+                  <th class="p-2.5 border">Kelas</th>
+                  <th class="p-2.5 border">Mapel (KKM)</th>
+                  <th class="p-2.5 border">Jenis &amp; Materi</th>
+                  <th class="p-2.5 border text-center">Skor</th>
+                  <th class="p-2.5 border text-center">Tuntas / Remedial</th>
+                  <th class="p-2.5 border text-center">Status / Sumber</th>
+                  <th class="p-2.5 border text-center no-print">Reset</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyRekapNilai"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. RUANG UJIAN FULLSCREEN (1 HALAMAN 1 SOAL) ==================== -->
+    <section id="ruangUjianFullscreen" class="hidden fixed inset-0 bg-slate-100 z-50 flex flex-col no-select" oncontextmenu="return false;">
+      <div class="bg-indigo-800 text-white px-6 py-3 flex items-center justify-between shadow">
+        <div>
+          <h3 id="ujianAktifJudul" class="font-bold text-base"></h3>
+          <p id="ujianAktifSub" class="text-xs text-indigo-200"></p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="bg-rose-600 text-[11px] font-bold px-3 py-1 rounded-full animate-pulse">● Anti-Curang Aktif</span>
+          <span id="labelNoSoal" class="bg-indigo-900 text-xs font-bold px-3 py-1 rounded-lg">Soal 1 / 1</span>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 md:p-6">
+        <div class="max-w-6xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-5 md:p-6">
+          <div id="badgeTipeSoal" class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded bg-indigo-100 text-indigo-700 mb-4"></div>
+
+          <div id="layoutStimulusGrid" class="grid grid-cols-1 gap-6 items-start">
+            <div id="kolomGambarStimulus" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">
+              <img id="imgStimulusPreview" src="" alt="Gambar Stimulus" class="max-h-[60vh] w-auto mx-auto rounded-lg object-contain" />
+            </div>
+            <div id="kolomTeksDanOpsi" class="space-y-5">
+              <div id="teksPertanyaanAktif" class="text-base md:text-lg font-medium text-slate-800 leading-relaxed"></div>
+              <div id="areaInputJawaban" class="space-y-3"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white border-t border-slate-200 px-6 py-3 flex flex-wrap items-center justify-between gap-3 shadow-inner">
+        <button type="button" onclick="navigasiSoal(-1)" id="btnPrevSoal" class="px-4 py-2 rounded-lg text-sm font-semibold bg-slate-200 hover:bg-slate-300 text-slate-700">← Sebelumnya</button>
+        <div id="panelNomorSoal" class="flex flex-wrap gap-1.5 justify-center"></div>
+        <div class="flex gap-2">
+          <button type="button" onclick="navigasiSoal(1)" id="btnNextSoal" class="px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">Berikutnya →</button>
+          <button type="button" onclick="konfirmasiSelesaiUjian()" id="btnSelesaiUjian" class="hidden px-5 py-2 rounded-lg text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white">✔ Selesai &amp; Kirim</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // URL Web App Google Apps Script (/exec)
+    var GAS_WEBAPP_URL = "https://script.google.com/a/macros/guru.smp.belajar.id/s/AKfycbxpXT1E3_3OvOTCSWCK8ncuRsbO4w_oQxFtUnRS51nUx21UQGnL6Sr9CJKncv4jTlVZPw/exec";
+
+    var DAFTAR_KELAS = [
+      'VII-A', 'VII-B', 'VII-C', 'VII-D', 'VII-E',
+      'VIII-A', 'VIII-B', 'VIII-C', 'VIII-D', 'VIII-E',
+      'IX-A', 'IX-B', 'IX-C', 'IX-D', 'IX-E'
+    ];
+
+    var db = {
+      guru: [{ nip: '19850101', nama: 'Budi Santoso, S.Pd', pass: '1234' }],
+      mapel: {
+        '19850101': [
+          { nama: 'Matematika', kkm: 70 },
+          { nama: 'IPA', kkm: 75 }
+        ]
+      },
+      siswa: {
+        '19850101': [
+          { nisn: '0081234567', nama: 'Andi Pratama', kelas: 'VII-A' },
+          { nisn: '0087654321', nama: 'Siti Rahmawati', kelas: 'VII-B' }
+        ]
+      },
+      asesmen: {
+        '19850101': [
+          {
+            id: 'AS-101',
+            jenis: 'TP',
+            mapel: 'Matematika',
+            materi: 'Bilangan Bulat & Aljabar',
+            tp: 'Mampu menyelesaikan operasi hitung & mengenali konsep aljabar.',
+            aktif: true,
+            kelasTokens: [
+              { kelas: 'VII-A', token: 'MTK7A1' },
+              { kelas: 'VII-B', token: 'MTK7B2' }
+            ],
+            soal: [
+              {
+                tipe: 'PG',
+                tanya: 'Perhatikan gambar di samping. Hasil dari -5 + 8 adalah...',
+                gambar: 'https://placehold.co/450x300/e0e7ff/3730a3?text=Stimulus+Garis+Bilangan',
+                opsi: ['3', '-3', '13', '-13'],
+                kunci: 'A'
+              },
+              {
+                tipe: 'PGK',
+                tanya: 'Manakah yang merupakan bilangan prima? (Pilih lebih dari satu)',
+                gambar: '',
+                opsi: ['2', '4', '5', '9'],
+                kunci: ['A', 'C']
+              },
+              {
+                tipe: 'BS',
+                tanya: 'Hasil perkalian dua bilangan negatif selalu positif.',
+                gambar: '',
+                kunci: 'Benar'
+              },
+              {
+                tipe: 'MENJODOHKAN',
+                tanya: 'Pasangkan operasi hitung berikut:',
+                gambar: '',
+                pasangan: [
+                  { kiri: '2 x 5', kanan: '10' },
+                  { kiri: '12 : 3', kanan: '4' }
+                ]
+              },
+              {
+                tipe: 'ESSAY',
+                tanya: 'Jelaskan perbedaan bilangan bulat positif dan negatif!',
+                gambar: '',
+                kunci: ''
+              }
+            ]
+          }
+        ]
+      },
+      nilai: {
+        '19850101': [
+          { waktu: '10/12/2026 08:00', idAsesmen: 'DEMO-1', mapel: 'Matematika', nisn: '0081234567', nama: 'Andi Pratama', kelas: 'VII-A', jenis: 'TP', materi: 'TP 1 - Bilangan Bulat', skor: 78, status: 'Selesai' },
+          { waktu: '12/12/2026 08:00', idAsesmen: 'DEMO-2', mapel: 'Matematika', nisn: '0081234567', nama: 'Andi Pratama', kelas: 'VII-A', jenis: 'TP', materi: 'TP 2 - Bilangan Rasional', skor: 64, status: 'Selesai' },
+          { waktu: '14/12/2026 08:00', idAsesmen: 'DEMO-3', mapel: 'Matematika', nisn: '0081234567', nama: 'Andi Pratama', kelas: 'VII-A', jenis: 'STS', materi: 'STS Ganjil', skor: 85, status: 'Selesai' },
+          { waktu: '16/12/2026 08:00', idAsesmen: 'DEMO-4', mapel: 'Matematika', nisn: '0081234567', nama: 'Andi Pratama', kelas: 'VII-A', jenis: 'SAS', materi: 'SAS Ganjil', skor: 70, status: 'Selesai' }
+        ]
+      }
+    };
+
+    var currentUser = null;
+    var tempSiswa = null;
+    var activeExam = null;
+    var currentSoalIdx = 0;
+    var jawabanSiswa = {};
+    var sedangUjian = false;
+    var soalUploads = {};
+    var counterSoalId = 0;
+
+    function cap(s) {
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+
+    function getKkmMapel(nip, namaMapel) {
+      var list = db.mapel[nip] || [];
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].nama === namaMapel) return Number(list[i].kkm);
+      }
+      return 70;
+    }
+
+    function buatTokenAcak(len) {
+      var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      var res = '';
+      var n = len || 6;
+      for (var i = 0; i < n; i++) {
+        res += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return res;
+    }
+
+    function simpanSemuaKeDrive() {
+      try {
+        if (typeof window.localStorage !== 'undefined') {
+          window.localStorage.setItem('smartAsesmenDB_v4', JSON.stringify(db));
+        }
+      } catch (e) {}
+
+      if (!currentUser || currentUser.role !== 'guru') {
+        alert('Semua perubahan berhasil disimpan secara lokal!');
+        return;
+      }
+
+      var nip = currentUser.nip;
+      var payloadData = {
+        mapel: db.mapel[nip] || [],
+        siswa: db.siswa[nip] || [],
+        asesmen: db.asesmen[nip] || [],
+        nilai: db.nilai[nip] || []
+      };
+
+      // Jika dibuka langsung di dalam Google Apps Script
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(function(res) {
+            alert((res && res.message) ? res.message : 'Semua perubahan berhasil disimpan ke Google Drive!');
+          })
+          .withFailureHandler(function(err) {
+            alert('Gagal menyimpan ke Google Drive: ' + err.message);
+          })
+          .simpanSemuaDataGuru(nip, payloadData);
+        return;
+      }
+
+      // Jika dibuka dari GitHub Pages (mengirim data ke URL /exec via fetch)
+      fetch(GAS_WEBAPP_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'simpanSemuaDataGuru',
+          nip: nip,
+          data: payloadData
+        })
+      })
+      .then(function() {
+        alert('Data berhasil dikirim untuk disimpan ke Google Drive!');
+      })
+      .catch(function(err) {
+        alert('Gagal menyimpan ke Google Drive: ' + err.message);
+      });
+    }
+
+    function populateDropdownKelas() {
+      var opts = '';
+      for (var i = 0; i < DAFTAR_KELAS.length; i++) {
+        opts += '<option value="' + DAFTAR_KELAS[i] + '">' + DAFTAR_KELAS[i] + '</option>';
+      }
+      var el1 = document.getElementById('newSiswaKelas');
+      var el2 = document.getElementById('asesmenKelas');
+      var el3 = document.getElementById('filterKelas');
+      if (el1) el1.innerHTML = opts;
+      if (el2) el2.innerHTML = opts;
+      if (el3) el3.innerHTML = '<option value="SEMUA">Semua Kelas</option>' + opts;
+    }
+
+    function renderDropdownGuruSiswa() {
+      var sel = document.getElementById('siswaSelectGuru');
+      if (!sel) return;
+      sel.innerHTML = '<option value="">-- Pilih Guru --</option>';
+      for (var i = 0; i < db.guru.length; i++) {
+        var g = db.guru[i];
+        sel.innerHTML += '<option value="' + g.nip + '">' + g.nama + '</option>';
+      }
+    }
+
+    function switchAuthTab(tab) {
+      var tabs = ['siswa', 'guru', 'daftar'];
+      for (var i = 0; i < tabs.length; i++) {
+        var t = tabs[i];
+        var btn = document.getElementById('tabAuth' + cap(t));
+        if (btn) {
+          btn.className = (t === tab)
+            ? 'flex-1 py-3 bg-indigo-50 text-indigo-700 border-b-2 border-indigo-600 cursor-pointer'
+            : 'flex-1 py-3 text-slate-500 hover:text-slate-700 cursor-pointer';
+        }
+      }
+      document.getElementById('formLoginSiswa').classList.toggle('hidden', tab !== 'siswa');
+      document.getElementById('boxKonfirmasiSiswa').classList.add('hidden');
+      document.getElementById('formInputToken').classList.add('hidden');
+      document.getElementById('formLoginGuru').classList.toggle('hidden', tab !== 'guru');
+      document.getElementById('formDaftarGuru').classList.toggle('hidden', tab !== 'daftar');
+    }
+
+    function handleCekDataSiswa(e) {
+      e.preventDefault();
+      var nipGuru = document.getElementById('siswaSelectGuru').value;
+      var nisn = document.getElementById('siswaNisn').value.trim();
+      var guru = db.guru.find(function(g) { return g.nip === nipGuru; });
+      var siswa = (db.siswa[nipGuru] || []).find(function(s) { return s.nisn === nisn; });
+      if (!siswa || !guru) {
+        alert('Data tidak ditemukan! NISN belum terdaftar pada guru ini.');
+        return;
+      }
+      tempSiswa = { nisn: siswa.nisn, nama: siswa.nama, kelas: siswa.kelas, nipGuru: nipGuru, namaGuru: guru.nama };
+      document.getElementById('konfNama').textContent = siswa.nama;
+      document.getElementById('konfNisn').textContent = siswa.nisn;
+      document.getElementById('konfKelas').textContent = siswa.kelas;
+      document.getElementById('konfGuru').textContent = guru.nama;
+      document.getElementById('formLoginSiswa').classList.add('hidden');
+      document.getElementById('boxKonfirmasiSiswa').classList.remove('hidden');
+    }
+
+    function kembaliKeLoginSiswa() {
+      tempSiswa = null;
+      document.getElementById('boxKonfirmasiSiswa').classList.add('hidden');
+      document.getElementById('formInputToken').classList.add('hidden');
+      document.getElementById('formLoginSiswa').classList.remove('hidden');
+      document.getElementById('inputTokenSiswa').value = '';
+    }
+
+    function lanjutKeToken() {
+      document.getElementById('boxKonfirmasiSiswa').classList.add('hidden');
+      document.getElementById('formInputToken').classList.remove('hidden');
+      document.getElementById('inputTokenSiswa').focus();
+    }
+
+    function handleVerifikasiToken(e) {
+      e.preventDefault();
+      if (!tempSiswa) return kembaliKeLoginSiswa();
+      var token = document.getElementById('inputTokenSiswa').value.trim().toUpperCase();
+      var exam = (db.asesmen[tempSiswa.nipGuru] || []).find(function(a) {
+        if (!a.aktif) return false;
+        return (a.kelasTokens || []).some(function(kt) {
+          return kt.kelas === tempSiswa.kelas && (kt.token || '').toUpperCase() === token;
+        });
+      });
+      if (!exam) {
+        alert('Token tidak valid untuk kelas ' + tempSiswa.kelas + ' atau ujian sedang tidak aktif!');
+        return;
+      }
+      var sudah = (db.nilai[tempSiswa.nipGuru] || []).some(function(r) {
+        return r.nisn === tempSiswa.nisn && r.idAsesmen === exam.id;
+      });
+      if (sudah) {
+        alert('Anda sudah pernah mengikuti ujian ini. Hubungi guru untuk reset.');
+        return kembaliKeLoginSiswa();
+      }
+      currentUser = Object.assign({ role: 'siswa' }, tempSiswa);
+      document.getElementById('authSection').classList.add('hidden');
+      mulaiUjianFullscreen(exam);
+    }
+
+    function handleDaftarGuru(e) {
+      e.preventDefault();
+      var nama = document.getElementById('regNama').value.trim();
+      var nip = document.getElementById('regNip').value.trim();
+      var pass = document.getElementById('regPass').value;
+      if (db.guru.some(function(g) { return g.nip === nip; })) {
+        alert('NIP sudah terdaftar!');
+        return;
+      }
+      db.guru.push({ nip: nip, nama: nama, pass: pass });
+      db.mapel[nip] = [];
+      db.siswa[nip] = [];
+      db.asesmen[nip] = [];
+      db.nilai[nip] = [];
+      renderDropdownGuruSiswa();
+      alert('Akun guru berhasil dibuat! Silakan login lalu tambahkan Mata Pelajaran & KKM di menu Mapel (KKM) & Siswa.');
+      switchAuthTab('guru');
+    }
+
+    function handleLoginGuru(e) {
+      e.preventDefault();
+      var nip = document.getElementById('loginNip').value.trim();
+      var pass = document.getElementById('loginPass').value;
+      var g = db.guru.find(function(x) { return x.nip === nip && x.pass === pass; });
+      if (!g) {
+        alert('NIP atau Password salah!');
+        return;
+      }
+      currentUser = Object.assign({ role: 'guru' }, g);
+      document.getElementById('authSection').classList.add('hidden');
+      document.getElementById('guruDashboard').classList.remove('hidden');
+      document.getElementById('userHeaderInfo').classList.remove('hidden');
+      document.getElementById('userHeaderInfo').classList.add('flex');
+      document.getElementById('btnSimpanDrive').classList.remove('hidden');
+      document.getElementById('headerUserName').textContent = 'Guru: ' + g.nama;
+      document.getElementById('infoCetakGuru').textContent = 'Guru: ' + g.nama + ' | NIP: ' + g.nip;
+      refreshSemuaDataGuru();
+    }
+
+    function logout() {
+      sedangUjian = false;
+      currentUser = null;
+      tempSiswa = null;
+      activeExam = null;
+      keluarFullscreen();
+      document.getElementById('ruangUjianFullscreen').classList.add('hidden');
+      document.getElementById('guruDashboard').classList.add('hidden');
+      document.getElementById('btnSimpanDrive').classList.add('hidden');
+      document.getElementById('userHeaderInfo').classList.add('hidden');
+      document.getElementById('userHeaderInfo').classList.remove('flex');
+      document.getElementById('authSection').classList.remove('hidden');
+      switchAuthTab('siswa');
+      kembaliKeLoginSiswa();
+    }
+
+    function switchGuruTab(tab) {
+      var list = ['master', 'siswa', 'buat', 'manual', 'nilai'];
+      for (var i = 0; i < list.length; i++) {
+        var t = list[i];
+        document.getElementById('gTab' + cap(t)).className = (t === tab)
+          ? 'px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white'
+          : 'px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100';
+        document.getElementById('guruPanel' + cap(t)).classList.toggle('hidden', t !== tab);
+      }
+      if (tab === 'nilai') renderRekapNilai();
+    }
+
+    function tambahKelasKeSoal(idx) {
+      var sel = document.getElementById('addKelasSelect_' + idx);
+      if (!sel) return;
+      var kls = sel.value;
+      var exam = db.asesmen[currentUser.nip][idx];
+      if (!exam.kelasTokens) exam.kelasTokens = [];
+      if (exam.kelasTokens.some(function(kt) { return kt.kelas === kls; })) {
+        alert('Kelas ' + kls + ' sudah ditambahkan pada soal ini!');
+        return;
+      }
+      exam.kelasTokens.push({ kelas: kls, token: buatTokenAcak(6) });
+      refreshSemuaDataGuru();
+    }
+
+    function generateTokenKelas(idx, kIdx) {
+      db.asesmen[currentUser.nip][idx].kelasTokens[kIdx].token = buatTokenAcak(6);
+      refreshSemuaDataGuru();
+    }
+
+    function hapusKelasDariSoal(idx, kIdx) {
+      if (confirm('Hapus kelas ini dari paket soal?')) {
+        db.asesmen[currentUser.nip][idx].kelasTokens.splice(kIdx, 1);
+        refreshSemuaDataGuru();
+      }
+    }
+
+    function toggleStatusUjian(idx, status) {
+      db.asesmen[currentUser.nip][idx].aktif = status;
+      refreshSemuaDataGuru();
+    }
+
+    function hapusAsesmen(idx) {
+      if (confirm('Hapus soal ini?')) {
+        db.asesmen[currentUser.nip].splice(idx, 1);
+        refreshSemuaDataGuru();
+      }
+    }
+
+    function ubahKkmMapel(idx, val) {
+      var num = Number(val);
+      if (!isNaN(num) && num >= 0 && num <= 100) {
+        db.mapel[currentUser.nip][idx].kkm = num;
+        refreshSemuaDataGuru();
+      }
+    }
+
+    function refreshSemuaDataGuru() {
+      var nip = currentUser.nip;
+      var tbodyM = document.getElementById('tbodyMasterSoal');
+      tbodyM.innerHTML = '';
+      var kelasOpts = DAFTAR_KELAS.map(function(k) { return '<option value="' + k + '">' + k + '</option>'; }).join('');
+
+      (db.asesmen[nip] || []).forEach(function(a, idx) {
+        var ktList = (a.kelasTokens || []).map(function(kt, kIdx) {
+          return '<div class="flex items-center justify-between gap-2 bg-indigo-50 border border-indigo-200 rounded px-2 py-1 mb-1 text-xs">' +
+            '<span class="font-bold text-slate-700">' + kt.kelas + '</span>' +
+            '<span class="font-mono font-bold text-indigo-700 tracking-wider">' + kt.token + '</span>' +
+            '<span class="no-print flex gap-1">' +
+              '<button type="button" onclick="generateTokenKelas(' + idx + ',' + kIdx + ')" title="Acak Token" class="bg-white border px-1.5 py-0.5 rounded hover:bg-indigo-100">🔄</button>' +
+              '<button type="button" onclick="hapusKelasDariSoal(' + idx + ',' + kIdx + ')" title="Hapus Kelas" class="bg-white border px-1.5 py-0.5 rounded text-rose-600 hover:bg-rose-50">x</button>' +
+            '</span>' +
+          '</div>';
+        }).join('');
+
+        var chkStr = a.aktif ? 'checked' : '';
+        var lblColor = a.aktif ? 'text-emerald-700' : 'text-slate-400';
+        var lblText = a.aktif ? 'AKTIF' : 'OFF';
+
+        tbodyM.innerHTML += '<tr>' +
+          '<td class="p-3 border font-bold text-indigo-700 align-top">' + a.jenis + '</td>' +
+          '<td class="p-3 border align-top">' + a.mapel + '</td>' +
+          '<td class="p-3 border align-top"><div class="font-semibold">' + a.materi + '</div><div class="text-xs text-slate-500">' + a.tp + '</div></td>' +
+          '<td class="p-3 border text-center align-top">' + a.soal.length + '</td>' +
+          '<td class="p-3 border align-top min-w-[230px]">' +
+            (ktList || '<div class="text-xs text-slate-400 italic mb-1">Belum ada kelas</div>') +
+            '<div class="flex gap-1 mt-1 no-print">' +
+              '<select id="addKelasSelect_' + idx + '" class="border rounded px-1.5 py-1 text-xs bg-white flex-1">' + kelasOpts + '</select>' +
+              '<button type="button" onclick="tambahKelasKeSoal(' + idx + ')" class="bg-indigo-600 text-white text-[10px] font-semibold px-2 py-1 rounded hover:bg-indigo-700">+ Kelas</button>' +
+            '</div>' +
+          '</td>' +
+          '<td class="p-3 border text-center align-top no-print">' +
+            '<label class="inline-flex items-center cursor-pointer gap-2">' +
+              '<input type="checkbox" ' + chkStr + ' onchange="toggleStatusUjian(' + idx + ', this.checked)" class="w-4 h-4 accent-emerald-600" />' +
+              '<span class="text-xs font-bold ' + lblColor + '">' + lblText + '</span>' +
+            '</label>' +
+          '</td>' +
+          '<td class="p-3 border text-center align-top no-print">' +
+            '<button type="button" onclick="hapusAsesmen(' + idx + ')" class="text-xs text-rose-600 font-semibold hover:underline">Hapus</button>' +
+          '</td>' +
+        '</tr>';
+      });
+
+      // Dropdown Mapel (Buat Asesmen, Filter Rekap, Input Manual)
+      var tbodyMap = document.getElementById('tbodyMapelGuru');
+      var selMap = document.getElementById('asesmenMapel');
+      var filMap = document.getElementById('filterMapel');
+      var manMap = document.getElementById('manualMapel');
+      tbodyMap.innerHTML = '';
+      selMap.innerHTML = '';
+      manMap.innerHTML = '';
+      filMap.innerHTML = '<option value="SEMUA">Semua Mata Pelajaran</option>';
+
+      (db.mapel[nip] || []).forEach(function(m, idx) {
+        tbodyMap.innerHTML += '<tr>' +
+          '<td class="p-2 border font-medium">' + m.nama + '</td>' +
+          '<td class="p-2 border text-center font-bold text-indigo-700">' + m.kkm + '</td>' +
+          '<td class="p-2 border text-center"><input type="number" min="0" max="100" value="' + m.kkm + '" onchange="ubahKkmMapel(' + idx + ', this.value)" class="w-16 border rounded px-1 py-0.5 text-center" /></td>' +
+        '</tr>';
+        var opt = '<option value="' + m.nama + '">' + m.nama + ' (KKM ' + m.kkm + ')</option>';
+        selMap.innerHTML += opt;
+        manMap.innerHTML += opt;
+        filMap.innerHTML += opt;
+      });
+
+      if (!(db.mapel[nip] || []).length) {
+        var emptyOpt = '<option value="">-- Tambah Mapel dulu di menu Mapel (KKM) --</option>';
+        selMap.innerHTML = emptyOpt;
+        manMap.innerHTML = emptyOpt;
+      }
+
+      // Daftar Siswa & Dropdown Input Nilai Manual
+      var listSiswa = db.siswa[nip] || [];
+      document.getElementById('tbodyDaftarSiswa').innerHTML = listSiswa.map(function(s) {
+        return '<tr><td class="p-2 border">' + s.nisn + '</td><td class="p-2 border">' + s.nama + '</td><td class="p-2 border">' + s.kelas + '</td></tr>';
+      }).join('');
+
+      var manSiswa = document.getElementById('manualSiswa');
+      if (listSiswa.length) {
+        manSiswa.innerHTML = listSiswa.map(function(s) {
+          return '<option value="' + s.nisn + '">' + s.nama + ' (' + s.kelas + ' - ' + s.nisn + ')</option>';
+        }).join('');
+      } else {
+        manSiswa.innerHTML = '<option value="">-- Belum ada siswa terdaftar --</option>';
+      }
+
+      renderRekapNilai();
+    }
+
+    // HANDLER INPUT NILAI MANUAL (TP, STS, SAS)
+    function handleInputNilaiManual(e) {
+      e.preventDefault();
+      var nip = currentUser.nip;
+      var nisn = document.getElementById('manualSiswa').value;
+      var mapel = document.getElementById('manualMapel').value;
+      var jenis = document.getElementById('manualJenis').value;
+      var skor = Number(document.getElementById('manualSkor').value);
+      var materi = document.getElementById('manualMateri').value.trim();
+
+      if (!nisn || !mapel) {
+        alert('Pastikan Siswa dan Mata Pelajaran sudah tersedia!');
+        return;
+      }
+      var siswa = (db.siswa[nip] || []).find(function(s) { return s.nisn === nisn; });
+      if (!siswa) return;
+
+      db.nilai[nip].push({
+        waktu: new Date().toLocaleString('id-ID'),
+        idAsesmen: 'MANUAL-' + Date.now().toString().slice(-4),
+        mapel: mapel,
+        nisn: siswa.nisn,
+        nama: siswa.nama,
+        kelas: siswa.kelas,
+        jenis: jenis,
+        materi: materi,
+        skor: skor,
+        status: 'Input Manual'
+      });
+
+      e.target.reset();
+      alert('Nilai ' + jenis + ' untuk ' + siswa.nama + ' (' + skor + ') berhasil disimpan ke Rekap Nilai!');
+      switchGuruTab('nilai');
+    }
+
+    // HANDLER UPLOAD CSV PESERTA DIDIK
+    function handleUploadCsvSiswa(e) {
+      var file = e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function(evt) {
+        var text = evt.target.result;
+        var lines = text.split(/\r?\n/);
+        var added = 0;
+        var nip = currentUser.nip;
+        if (!db.siswa[nip]) db.siswa[nip] = [];
+
+        for (var i = 0; i < lines.length; i++) {
+          var line = lines[i].trim();
+          if (!line) continue;
+          var parts = line.split(/[,;]/).map(function(p) {
+            return p.replace(/^["']|["']$/g, '').trim();
+          });
+          if (parts.length < 3) continue;
+          // Lewati baris header jika mengandung kata NISN
+          if (i === 0 && parts[0].toUpperCase().indexOf('NISN') !== -1) continue;
+
+          var nisn = parts[0];
+          var nama = parts[1];
+          var kelas = parts[2];
+          if (!nisn || !nama) continue;
+
+          var sudahAda = db.siswa[nip].some(function(s) { return s.nisn === nisn; });
+          if (!sudahAda) {
+            db.siswa[nip].push({ nisn: nisn, nama: nama, kelas: kelas });
+            added++;
+          }
+        }
+        e.target.value = '';
+        refreshSemuaDataGuru();
+        alert('Upload selesai! ' + added + ' peserta didik baru berhasil ditambahkan.');
+      };
+      reader.readAsText(file);
+    }
+
+    function toggleInputBobot() {
+      var mode = document.getElementById('opsiRumusRapor').value;
+      document.getElementById('boxInputBobot').classList.toggle('hidden', mode !== 'PEMBOBOTAN');
+    }
+
+    function hitungNilaiRapor(scoresAll, avgTP, avgSTS, avgSAS, kkm, rumus) {
+      if (rumus === 'RATA_RATA') {
+        if (!scoresAll.length) return 0;
+        var sum = scoresAll.reduce(function(a, b) { return a + b; }, 0);
+        return Math.round(sum / scoresAll.length);
+      }
+      if (rumus === 'PEMBOBOTAN') {
+        var bTP = Number(document.getElementById('bobotTP').value) || 0;
+        var bSTS = Number(document.getElementById('bobotSTS').value) || 0;
+        var bSAS = Number(document.getElementById('bobotSAS').value) || 0;
+        var totB = bTP + bSTS + bSAS || 100;
+        return Math.round(((avgTP * bTP) + (avgSTS * bSTS) + (avgSAS * bSAS)) / totB);
+      }
+      if (!scoresAll.length) return 0;
+      var tuntas = scoresAll.filter(function(sc) { return sc >= kkm; }).length;
+      return Math.round((tuntas / scoresAll.length) * 100);
+    }
+
+    function renderRekapNilai() {
+      if (!currentUser || currentUser.role !== 'guru') return;
+      var nip = currentUser.nip;
+      var fKelas = document.getElementById('filterKelas').value || 'SEMUA';
+      var fMapel = document.getElementById('filterMapel').value || 'SEMUA';
+      var fJenis = document.getElementById('filterJenis').value || 'SEMUA_RAPOR';
+      var rumus = document.getElementById('opsiRumusRapor').value || 'RATA_RATA';
+
+      var infoKkmEl = document.getElementById('infoCetakKkm');
+      if (fMapel === 'SEMUA') {
+        var daftarKkm = (db.mapel[nip] || []).map(function(m) { return m.nama + ': ' + m.kkm; }).join(' | ');
+        infoKkmEl.textContent = 'KKM Mata Pelajaran — ' + (daftarKkm || 'Belum ada mata pelajaran');
+      } else {
+        infoKkmEl.textContent = 'Mata Pelajaran: ' + fMapel + ' | KKM: ' + getKkmMapel(nip, fMapel) + ' | Kelas: ' + fKelas;
+      }
+
+      var raw = db.nilai[nip] || [];
+      var filtered = raw.filter(function(n) {
+        if (fKelas !== 'SEMUA' && n.kelas !== fKelas) return false;
+        if (fMapel !== 'SEMUA' && n.mapel !== fMapel) return false;
+        if (fJenis !== 'SEMUA_RAPOR' && n.jenis !== fJenis) return false;
+        return true;
+      });
+
+      document.getElementById('boxTabelRapor').classList.toggle('hidden', fJenis !== 'SEMUA_RAPOR');
+      var labelRumus = {
+        RATA_RATA: 'Rumus: Rata-rata',
+        PEMBOBOTAN: 'Rumus: Pembobotan (' + document.getElementById('bobotTP').value + '% TP, ' + document.getElementById('bobotSTS').value + '% STS, ' + document.getElementById('bobotSAS').value + '% SAS)',
+        PERSENTASE_TP: 'Rumus: Persentase Ketercapaian (>= KKM)'
+      };
+      document.getElementById('labelRumusAktif').textContent = labelRumus[rumus];
+
+      if (fJenis === 'SEMUA_RAPOR') {
+        var group = {};
+        filtered.forEach(function(n) {
+          var key = n.nisn + '|' + n.mapel;
+          if (!group[key]) group[key] = { nisn: n.nisn, nama: n.nama, kelas: n.kelas, mapel: n.mapel, TP: [], STS: [], SAS: [], all: [] };
+          group[key].all.push(Number(n.skor));
+          if (group[key][n.jenis]) group[key][n.jenis].push(Number(n.skor));
+        });
+        var tbodyR = document.getElementById('tbodyNilaiRapor');
+        tbodyR.innerHTML = '';
+        Object.keys(group).forEach(function(k) {
+          var g = group[k];
+          var kkm = getKkmMapel(nip, g.mapel);
+          var avg = function(arr) { return arr.length ? Math.round(arr.reduce(function(a, b) { return a + b; }, 0) / arr.length) : 0; };
+          var aTP = avg(g.TP), aSTS = avg(g.STS), aSAS = avg(g.SAS);
+          var rapor = hitungNilaiRapor(g.all, aTP, aSTS, aSAS, kkm, rumus);
+          var ket = rapor >= kkm
+            ? '<span class="bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded">TUNTAS</span>'
+            : '<span class="bg-rose-100 text-rose-700 font-bold px-2 py-0.5 rounded">REMEDIAL</span>';
+          tbodyR.innerHTML += '<tr>' +
+            '<td class="p-2.5 border">' + g.nisn + '</td>' +
+            '<td class="p-2.5 border font-semibold">' + g.nama + '</td>' +
+            '<td class="p-2.5 border text-center">' + g.kelas + '</td>' +
+            '<td class="p-2.5 border text-center font-bold">' + kkm + '</td>' +
+            '<td class="p-2.5 border text-center">' + (g.TP.length ? aTP : '-') + '</td>' +
+            '<td class="p-2.5 border text-center">' + (g.STS.length ? aSTS : '-') + '</td>' +
+            '<td class="p-2.5 border text-center">' + (g.SAS.length ? aSAS : '-') + '</td>' +
+            '<td class="p-2.5 border text-center font-bold text-indigo-800 bg-indigo-50">' + rapor + '</td>' +
+            '<td class="p-2.5 border text-center">' + ket + '</td></tr>';
+        });
+      }
+
+      var tbodyN = document.getElementById('tbodyRekapNilai');
+      tbodyN.innerHTML = '';
+      filtered.forEach(function(n) {
+        var realIdx = raw.indexOf(n);
+        var kkm = getKkmMapel(nip, n.mapel);
+        var tuntasBadge = Number(n.skor) >= kkm
+          ? '<span class="bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded">TUNTAS</span>'
+          : '<span class="bg-rose-100 text-rose-700 font-bold px-2 py-0.5 rounded">REMEDIAL</span>';
+        var stBadge = n.status.indexOf('Curang') !== -1 ? 'bg-rose-100 text-rose-700' : (n.status === 'Input Manual' ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-700');
+        tbodyN.innerHTML += '<tr>' +
+          '<td class="p-2.5 border">' + n.waktu + '</td>' +
+          '<td class="p-2.5 border"><strong>' + n.nama + '</strong><br><span class="text-[10px] text-slate-500">' + n.nisn + '</span></td>' +
+          '<td class="p-2.5 border">' + n.kelas + '</td>' +
+          '<td class="p-2.5 border">' + n.mapel + ' (KKM ' + kkm + ')</td>' +
+          '<td class="p-2.5 border">' + n.jenis + ' - ' + n.materi + '</td>' +
+          '<td class="p-2.5 border text-center font-bold text-indigo-700">' + n.skor + '</td>' +
+          '<td class="p-2.5 border text-center">' + tuntasBadge + '</td>' +
+          '<td class="p-2.5 border text-center"><span class="text-[10px] font-bold px-2 py-0.5 rounded ' + stBadge + '">' + n.status + '</span></td>' +
+          '<td class="p-2.5 border text-center no-print"><button type="button" onclick="resetHasilSiswa(' + realIdx + ')" class="text-[10px] bg-amber-100 hover:bg-amber-200 text-amber-800 font-semibold px-2 py-1 rounded">Hapus</button></td></tr>';
+      });
+    }
+
+    function resetHasilSiswa(idx) {
+      if (confirm('Hapus / reset hasil nilai ini?')) {
+        db.nilai[currentUser.nip].splice(idx, 1);
+        renderRekapNilai();
+      }
+    }
+
+    function toggleKondisionalTP() {
+      var isTP = document.getElementById('jenisAsesmen').value === 'TP';
+      document.getElementById('blokKondisionalTP').classList.toggle('hidden', !isTP);
+      document.getElementById('blokJudulSumatif').classList.toggle('hidden', isTP);
+      document.getElementById('inputMateri').required = isTP;
+      document.getElementById('inputTP').required = isTP;
+    }
+
+    function tambahBarisSoal() {
+      counterSoalId++;
+      var sid = counterSoalId;
+      var div = document.createElement('div');
+      div.className = 'p-4 border border-slate-200 rounded-xl bg-slate-50 space-y-3 soal-item';
+      div.setAttribute('data-sid', sid);
+      div.innerHTML =
+        '<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-xs font-bold text-indigo-700">Soal #' + sid + '</span>' +
+        '<select class="text-xs border border-slate-300 rounded-lg px-2 py-1 bg-white inp-tipe" onchange="ubahFormTipeSoal(' + sid + ', this.value)">' +
+          '<option value="PG">Pilihan Ganda (1 Jawaban)</option><option value="PGK">Pilihan Ganda Kompleks (&gt;1 Jawaban)</option><option value="BS">Benar / Salah</option><option value="MENJODOHKAN">Menjodohkan</option><option value="ESSAY">Essay / Uraian</option>' +
+        '</select></div>' +
+        '<textarea required placeholder="Tulis pertanyaan / stimulus soal..." class="w-full border rounded-lg p-2 text-sm bg-white inp-tanya"></textarea>' +
+        '<div class="flex flex-wrap items-center gap-3 bg-white p-2 rounded-lg border border-dashed border-slate-300"><label class="text-xs font-semibold text-slate-600 cursor-pointer">📷 Upload Foto Stimulus:<input type="file" accept="image/*" class="text-xs mt-1 block" onchange="previewUploadGambar(' + sid + ', this)" /></label><img id="prev_img_' + sid + '" class="hidden h-14 rounded border object-cover" /></div>' +
+        '<div id="opsi_wrap_' + sid + '" class="space-y-2"></div>';
+      document.getElementById('containerButirSoal').appendChild(div);
+      ubahFormTipeSoal(sid, 'PG');
+    }
+
+    function previewUploadGambar(sid, input) {
+      var file = input.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        soalUploads[sid] = e.target.result;
+        var img = document.getElementById('prev_img_' + sid);
+        img.src = e.target.result;
+        img.classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function ubahFormTipeSoal(sid, tipe) {
+      var wrap = document.getElementById('opsi_wrap_' + sid);
+      if (tipe === 'PG') {
+        wrap.innerHTML = '<div class="grid grid-cols-2 gap-2 text-xs"><input required placeholder="Opsi A" class="border rounded px-2 py-1.5 bg-white inp-a" /><input required placeholder="Opsi B" class="border rounded px-2 py-1.5 bg-white inp-b" /><input required placeholder="Opsi C" class="border rounded px-2 py-1.5 bg-white inp-c" /><input required placeholder="Opsi D" class="border rounded px-2 py-1.5 bg-white inp-d" /></div><div class="text-xs">Kunci: <select class="border rounded px-2 py-1 bg-white inp-kunci"><option>A</option><option>B</option><option>C</option><option>D</option></select></div>';
+      } else if (tipe === 'PGK') {
+        wrap.innerHTML = '<div class="grid grid-cols-2 gap-2 text-xs"><input required placeholder="Opsi A" class="border rounded px-2 py-1.5 bg-white inp-a" /><input required placeholder="Opsi B" class="border rounded px-2 py-1.5 bg-white inp-b" /><input required placeholder="Opsi C" class="border rounded px-2 py-1.5 bg-white inp-c" /><input required placeholder="Opsi D" class="border rounded px-2 py-1.5 bg-white inp-d" /></div><div class="text-xs flex gap-3 items-center">Kunci: <label><input type="checkbox" value="A" class="inp-pgk-kunci"> A</label><label><input type="checkbox" value="B" class="inp-pgk-kunci"> B</label><label><input type="checkbox" value="C" class="inp-pgk-kunci"> C</label><label><input type="checkbox" value="D" class="inp-pgk-kunci"> D</label></div>';
+      } else if (tipe === 'BS') {
+        wrap.innerHTML = '<div class="text-xs">Kunci Jawaban: <select class="border rounded px-2 py-1 bg-white inp-kunci"><option value="Benar">Benar</option><option value="Salah">Salah</option></select></div>';
+      } else if (tipe === 'MENJODOHKAN') {
+        wrap.innerHTML = '<div class="space-y-1.5 text-xs"><div class="grid grid-cols-2 gap-2"><input required placeholder="Pernyataan Kiri 1" class="border rounded px-2 py-1 bg-white inp-kiri-1"/><input required placeholder="Pasangan Kanan 1" class="border rounded px-2 py-1 bg-white inp-kanan-1"/></div><div class="grid grid-cols-2 gap-2"><input required placeholder="Pernyataan Kiri 2" class="border rounded px-2 py-1 bg-white inp-kiri-2"/><input required placeholder="Pasangan Kanan 2" class="border rounded px-2 py-1 bg-white inp-kanan-2"/></div></div>';
+      } else {
+        wrap.innerHTML = '<div class="text-xs text-slate-500 italic">Soal Essay dinilai secara manual oleh guru di menu Input Nilai Manual.</div>';
+      }
+    }
+
+    function handleSimpanAsesmen(e) {
+      e.preventDefault();
+      var mapel = document.getElementById('asesmenMapel').value;
+      if (!mapel) return alert('Silakan tambahkan Mata Pelajaran terlebih dahulu di menu Mapel (KKM) & Siswa!');
+      var jenis = document.getElementById('jenisAsesmen').value;
+      var kelas = document.getElementById('asesmenKelas').value;
+      var materi = jenis === 'TP' ? document.getElementById('inputMateri').value.trim() : (document.getElementById('inputJudulSumatif').value.trim() || (jenis + ' ' + mapel));
+      var tp = jenis === 'TP' ? document.getElementById('inputTP').value.trim() : '-';
+      var soalList = [];
+      document.querySelectorAll('.soal-item').forEach(function(el) {
+        var sid = el.getAttribute('data-sid');
+        var tipe = el.querySelector('.inp-tipe').value;
+        var base = { tipe: tipe, tanya: el.querySelector('.inp-tanya').value, gambar: soalUploads[sid] || '' };
+        if (tipe === 'PG') { base.opsi = [el.querySelector('.inp-a').value, el.querySelector('.inp-b').value, el.querySelector('.inp-c').value, el.querySelector('.inp-d').value]; base.kunci = el.querySelector('.inp-kunci').value; }
+        else if (tipe === 'PGK') { base.opsi = [el.querySelector('.inp-a').value, el.querySelector('.inp-b').value, el.querySelector('.inp-c').value, el.querySelector('.inp-d').value]; base.kunci = Array.prototype.map.call(el.querySelectorAll('.inp-pgk-kunci:checked'), function(c) { return c.value; }); }
+        else if (tipe === 'BS') base.kunci = el.querySelector('.inp-kunci').value;
+        else if (tipe === 'MENJODOHKAN') base.pasangan = [{ kiri: el.querySelector('.inp-kiri-1').value, kanan: el.querySelector('.inp-kanan-1').value }, { kiri: el.querySelector('.inp-kiri-2').value, kanan: el.querySelector('.inp-kanan-2').value }];
+        soalList.push(base);
+      });
+      db.asesmen[currentUser.nip].push({
+        id: 'AS-' + Date.now().toString().slice(-4),
+        jenis: jenis, mapel: mapel, materi: materi, tp: tp, aktif: false,
+        kelasTokens: [{ kelas: kelas, token: buatTokenAcak(6) }],
+        soal: soalList
+      });
+      soalUploads = {};
+      e.target.reset();
+      document.getElementById('containerButirSoal').innerHTML = '';
+      tambahBarisSoal();
+      toggleKondisionalTP();
+      refreshSemuaDataGuru();
+      switchGuruTab('master');
+      alert('Asesmen berhasil disimpan! Anda bisa menambahkan kelas lain dengan token berbeda di Master Soal.');
+    }
+
+    function handleTambahMapel(e) {
+      e.preventDefault();
+      db.mapel[currentUser.nip].push({
+        nama: document.getElementById('newMapelName').value.trim(),
+        kkm: Number(document.getElementById('newMapelKkm').value) || 70
+      });
+      e.target.reset();
+      refreshSemuaDataGuru();
+    }
+
+    function handleTambahSiswa(e) {
+      e.preventDefault();
+      db.siswa[currentUser.nip].push({
+        nisn: document.getElementById('newSiswaNisn').value.trim(),
+        nama: document.getElementById('newSiswaNama').value.trim(),
+        kelas: document.getElementById('newSiswaKelas').value
+      });
+      e.target.reset();
+      refreshSemuaDataGuru();
+    }
+
+    function eksporCsvSiswa() {
+      var csv = 'NISN,Nama_Lengkap,Kelas\n' + (db.siswa[currentUser.nip] || []).map(function(s) {
+        return '"' + s.nisn + '","' + s.nama + '","' + s.kelas + '"';
+      }).join('\n');
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = 'Siswa_' + currentUser.nip + '.csv';
+      a.click();
+    }
+
+    function masukFullscreen() {
+      var el = document.documentElement;
+      if (el.requestFullscreen) el.requestFullscreen().catch(function() {});
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    }
+
+    function keluarFullscreen() {
+      if (document.fullscreenElement) document.exitFullscreen().catch(function() {});
+    }
+
+    function mulaiUjianFullscreen(exam) {
+      activeExam = exam;
+      currentSoalIdx = 0;
+      jawabanSiswa = {};
+      sedangUjian = true;
+      masukFullscreen();
+      document.getElementById('ujianAktifJudul').textContent = activeExam.jenis + ': ' + activeExam.materi;
+      document.getElementById('ujianAktifSub').textContent = currentUser.nama + ' (' + currentUser.nisn + ' - ' + currentUser.kelas + ')';
+      document.getElementById('ruangUjianFullscreen').classList.remove('hidden');
+      renderSoalKe(0);
+    }
+
+    function renderSoalKe(idx) {
+      currentSoalIdx = idx;
+      var total = activeExam.soal.length;
+      var s = activeExam.soal[idx];
+      var huruf = ['A', 'B', 'C', 'D'];
+      document.getElementById('labelNoSoal').textContent = 'Soal ' + (idx + 1) + ' / ' + total;
+      document.getElementById('badgeTipeSoal').textContent = 'Tipe: ' + s.tipe;
+      document.getElementById('teksPertanyaanAktif').textContent = (idx + 1) + '. ' + s.tanya;
+
+      var grid = document.getElementById('layoutStimulusGrid');
+      var kolImg = document.getElementById('kolomGambarStimulus');
+      if (s.gambar) {
+        document.getElementById('imgStimulusPreview').src = s.gambar;
+        kolImg.classList.remove('hidden');
+        grid.className = 'grid grid-cols-1 md:grid-cols-2 gap-6 items-start';
+      } else {
+        kolImg.classList.add('hidden');
+        grid.className = 'grid grid-cols-1 gap-6 items-start';
+      }
+
+      var area = document.getElementById('areaInputJawaban');
+      var val = jawabanSiswa[idx];
+      if (s.tipe === 'PG') {
+        area.innerHTML = s.opsi.map(function(op, j) {
+          var chk = val === huruf[j];
+          return '<label class="flex items-center gap-3 p-3 border rounded-xl cursor-pointer hover:bg-indigo-50 ' + (chk ? 'bg-indigo-50 border-indigo-500' : 'bg-white') + '">' +
+            '<input type="radio" name="ans_pg" value="' + huruf[j] + '" ' + (chk ? 'checked' : '') + ' onchange="jawabanSiswa[' + idx + ']=\'' + huruf[j] + '\';renderPanelNomor();" />' +
+            '<span class="text-sm"><strong>' + huruf[j] + '.</strong> ' + op + '</span></label>';
+        }).join('');
+      } else if (s.tipe === 'PGK') {
+        var arr = Array.isArray(val) ? val : [];
+        area.innerHTML = s.opsi.map(function(op, j) {
+          var chk = arr.indexOf(huruf[j]) !== -1;
+          return '<label class="flex items-center gap-3 p-3 border rounded-xl cursor-pointer hover:bg-indigo-50 ' + (chk ? 'bg-indigo-50 border-indigo-500' : 'bg-white') + '">' +
+            '<input type="checkbox" value="' + huruf[j] + '" ' + (chk ? 'checked' : '') + ' onchange="togglePGK(' + idx + ', \'' + huruf[j] + '\', this.checked)" />' +
+            '<span class="text-sm"><strong>' + huruf[j] + '.</strong> ' + op + '</span></label>';
+        }).join('');
+      } else if (s.tipe === 'BS') {
+        area.innerHTML = ['Benar', 'Salah'].map(function(pil) {
+          var chk = val === pil;
+          return '<label class="flex items-center gap-3 p-3 border rounded-xl cursor-pointer hover:bg-indigo-50 ' + (chk ? 'bg-indigo-50 border-indigo-500' : 'bg-white') + '">' +
+            '<input type="radio" name="ans_bs" value="' + pil + '" ' + (chk ? 'checked' : '') + ' onchange="jawabanSiswa[' + idx + ']=\'' + pil + '\';renderPanelNomor();" />' +
+            '<span class="text-sm font-semibold">' + pil + '</span></label>';
+        }).join('');
+      } else if (s.tipe === 'MENJODOHKAN') {
+        var obj = val || {};
+        var pilihanKanan = s.pasangan.map(function(p) { return p.kanan; });
+        area.innerHTML = s.pasangan.map(function(p, k) {
+          var opts = pilihanKanan.map(function(pk) {
+            return '<option value="' + pk + '" ' + (obj[k] === pk ? 'selected' : '') + '>' + pk + '</option>';
+          }).join('');
+          return '<div class="flex flex-wrap items-center justify-between gap-3 p-3 border rounded-xl bg-slate-50">' +
+            '<span class="text-sm font-semibold">' + p.kiri + '</span>' +
+            '<select class="border rounded-lg px-3 py-1.5 text-sm bg-white" onchange="setJodoh(' + idx + ', ' + k + ', this.value)">' +
+            '<option value="">-- Pilih Pasangan --</option>' + opts + '</select></div>';
+        }).join('');
+      } else {
+        area.innerHTML = '<textarea rows="5" placeholder="Tulis jawaban uraian Anda di sini..." class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" oninput="jawabanSiswa[' + idx + ']=this.value;renderPanelNomor();">' + (val || '') + '</textarea>';
+      }
+
+      document.getElementById('btnPrevSoal').disabled = idx === 0;
+      document.getElementById('btnNextSoal').classList.toggle('hidden', idx === total - 1);
+      document.getElementById('btnSelesaiUjian').classList.toggle('hidden', idx !== total - 1);
+      renderPanelNomor();
+    }
+
+    function togglePGK(idx, h, checked) {
+      if (!Array.isArray(jawabanSiswa[idx])) jawabanSiswa[idx] = [];
+      if (checked) {
+        if (jawabanSiswa[idx].indexOf(h) === -1) jawabanSiswa[idx].push(h);
+      } else {
+        jawabanSiswa[idx] = jawabanSiswa[idx].filter(function(x) { return x !== h; });
+      }
+      renderPanelNomor();
+    }
+
+    function setJodoh(idx, k, val) {
+      if (!jawabanSiswa[idx]) jawabanSiswa[idx] = {};
+      jawabanSiswa[idx][k] = val;
+      renderPanelNomor();
+    }
+
+    function renderPanelNomor() {
+      document.getElementById('panelNomorSoal').innerHTML = activeExam.soal.map(function(_, i) {
+        var terisi = jawabanSiswa[i] !== undefined && jawabanSiswa[i] !== '' && (!Array.isArray(jawabanSiswa[i]) || jawabanSiswa[i].length > 0);
+        var cls = i === currentSoalIdx ? 'bg-indigo-600 text-white border-indigo-600' : (terisi ? 'bg-emerald-100 text-emerald-700 border-emerald-400' : 'bg-white text-slate-600 border-slate-300');
+        return '<button type="button" onclick="renderSoalKe(' + i + ')" class="w-8 h-8 rounded-lg text-xs font-bold border ' + cls + '">' + (i + 1) + '</button>';
+      }).join('');
+    }
+
+    function navigasiSoal(step) {
+      var next = currentSoalIdx + step;
+      if (next >= 0 && next < activeExam.soal.length) renderSoalKe(next);
+    }
+
+    function hitungSkorAkhir() {
+      var poin = 0, totalBobot = 0;
+      activeExam.soal.forEach(function(s, i) {
+        var j = jawabanSiswa[i];
+        if (s.tipe === 'ESSAY') return;
+        totalBobot++;
+        if (s.tipe === 'PG' || s.tipe === 'BS') { if (j === s.kunci) poin++; }
+        else if (s.tipe === 'PGK') { if ((s.kunci || []).slice().sort().join(',') === (j || []).slice().sort().join(',')) poin++; }
+        else if (s.tipe === 'MENJODOHKAN') { if (s.pasangan.every(function(p, k) { return (j || {})[k] === p.kanan; })) poin++; }
+      });
+      return totalBobot === 0 ? 0 : Math.round((poin / totalBobot) * 100);
+    }
+
+    function kirimDanKunciUjian(statusLabel) {
+      if (!sedangUjian || !activeExam) return;
+      sedangUjian = false;
+      var skor = hitungSkorAkhir();
+      db.nilai[currentUser.nipGuru].push({
+        waktu: new Date().toLocaleString('id-ID'), idAsesmen: activeExam.id, mapel: activeExam.mapel,
+        nisn: currentUser.nisn, nama: currentUser.nama, kelas: currentUser.kelas, jenis: activeExam.jenis, materi: activeExam.materi, skor: skor, status: statusLabel
+      });
+      keluarFullscreen();
+      if (statusLabel.indexOf('Curang') !== -1) alert('TERDETEKSI KECURANGAN!\nAnda meninggalkan layar ujian. Jawaban otomatis terkirim dengan skor sementara: ' + skor + '.');
+      else alert('Ujian Selesai!\nNilai objektif Anda: ' + skor);
+      logout();
+    }
+
+    function konfirmasiSelesaiUjian() {
+      if (confirm('Yakin ingin menyelesaikan ujian dan mengirim jawaban?')) kirimDanKunciUjian('Selesai');
+    }
+
+    function pasangSensorAntiCurang() {
+      document.addEventListener('visibilitychange', function() { if (sedangUjian && document.hidden) kirimDanKunciUjian('Terdeteksi Curang (Pindah Tab)'); });
+      document.addEventListener('fullscreenchange', function() { if (sedangUjian && !document.fullscreenElement) kirimDanKunciUjian('Terdeteksi Curang (Keluar Fullscreen)'); });
+      window.addEventListener('blur', function() { if (sedangUjian) kirimDanKunciUjian('Terdeteksi Curang (Keluar Aplikasi)'); });
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      document.getElementById('tabAuthSiswa').addEventListener('click', function() { switchAuthTab('siswa'); });
+      document.getElementById('tabAuthGuru').addEventListener('click', function() { switchAuthTab('guru'); });
+      document.getElementById('tabAuthDaftar').addEventListener('click', function() { switchAuthTab('daftar'); });
+
+      document.getElementById('formLoginSiswa').addEventListener('submit', handleCekDataSiswa);
+      document.getElementById('formInputToken').addEventListener('submit', handleVerifikasiToken);
+      document.getElementById('formLoginGuru').addEventListener('submit', handleLoginGuru);
+      document.getElementById('formDaftarGuru').addEventListener('submit', handleDaftarGuru);
+      document.getElementById('formTambahMapel').addEventListener('submit', handleTambahMapel);
+      document.getElementById('formTambahSiswa').addEventListener('submit', handleTambahSiswa);
+      document.getElementById('formBuatAsesmen').addEventListener('submit', handleSimpanAsesmen);
+      document.getElementById('formInputManual').addEventListener('submit', handleInputNilaiManual);
+
+      populateDropdownKelas();
+      renderDropdownGuruSiswa();
+      tambahBarisSoal();
+      toggleKondisionalTP();
+      pasangSensorAntiCurang();
+    });
+  </script>
+</body>
+</html>
