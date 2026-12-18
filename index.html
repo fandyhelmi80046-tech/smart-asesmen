@@ -1427,24 +1427,42 @@
       // Jika dibuka langsung di dalam Google Apps Script
       if (typeof google !== 'undefined' && google.script && google.script.run) {
         google.script.run
-          .withSuccessHandler(function(listGuru) {
-            gabungkanDaftarGuru(listGuru);
+          .withSuccessHandler(function(data) {
+            gabungkanSemuaData(data);
           })
-          .getDaftarGuruDariSheet();
+          .getSemuaDataDariSheet();
         return;
       }
 
       // Jika dibuka dari Vercel / GitHub Pages
-      fetch(GAS_WEBAPP_URL + '?action=getGuru')
+      fetch(GAS_WEBAPP_URL + '?action=getAllData')
         .then(function(res) { return res.json(); })
         .then(function(json) {
-          if (json && json.status === 'ok' && Array.isArray(json.guru)) {
-            gabungkanDaftarGuru(json.guru);
+          if (json && json.status === 'ok' && json.data) {
+            gabungkanSemuaData(json.data);
           }
         })
         .catch(function(err) {
-          console.warn('Tidak dapat memuat daftar guru dari Sheets:', err);
+          console.warn('Tidak dapat memuat data dari Sheets:', err);
         });
+    }
+
+    function gabungkanSemuaData(data) {
+      if (!data) return;
+      gabungkanDaftarGuru(data.guru || []);
+
+      // Gabungkan Mapel, Siswa, Asesmen (Soal), dan Nilai dari Google Sheets
+      ['mapel', 'siswa', 'asesmen', 'nilai'].forEach(function(key) {
+        if (data[key] && typeof data[key] === 'object') {
+          Object.keys(data[key]).forEach(function(nip) {
+            db[key][nip] = data[key][nip];
+          });
+        }
+      });
+
+      if (currentUser && currentUser.role === 'guru') {
+        refreshSemuaDataGuru();
+      }
     }
 
     function gabungkanDaftarGuru(listGuru) {
