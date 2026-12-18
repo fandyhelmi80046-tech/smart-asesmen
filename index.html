@@ -719,23 +719,44 @@
     }
 
     function handleDaftarGuru(e) {
-      e.preventDefault();
-      var nama = document.getElementById('regNama').value.trim();
-      var nip = document.getElementById('regNip').value.trim();
-      var pass = document.getElementById('regPass').value;
-      if (db.guru.some(function(g) { return g.nip === nip; })) {
-        alert('NIP sudah terdaftar!');
-        return;
-      }
-      db.guru.push({ nip: nip, nama: nama, pass: pass });
-      db.mapel[nip] = [];
-      db.siswa[nip] = [];
-      db.asesmen[nip] = [];
-      db.nilai[nip] = [];
-      renderDropdownGuruSiswa();
-      alert('Akun guru berhasil dibuat! Silakan login lalu tambahkan Mata Pelajaran & KKM di menu Mapel (KKM) & Siswa.');
-      switchAuthTab('guru');
-    }
+  e.preventDefault();
+  var nama = document.getElementById('regNama').value.trim();
+  var nip = document.getElementById('regNip').value.trim();
+  var pass = document.getElementById('regPass').value;
+
+  if (db.guru.some(function(g) { return g.nip === nip; })) {
+    alert('NIP sudah terdaftar!');
+    return;
+  }
+
+  var guruBaru = { nip: nip, nama: nama, pass: pass };
+  db.guru.push(guruBaru);
+  db.mapel[nip] = [];
+  db.siswa[nip] = [];
+  db.asesmen[nip] = [];
+  db.nilai[nip] = [];
+  renderDropdownGuruSiswa();
+
+  // Kirim data akun guru ke Google Apps Script / Sheets
+  if (typeof google !== 'undefined' && google.script && google.script.run) {
+    google.script.run.simpanAkunGuru(guruBaru);
+  } else {
+    fetch(GAS_WEBAPP_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'daftarGuru',
+        guru: guruBaru
+      })
+    }).catch(function(err) {
+      console.error('Gagal kirim ke Sheets:', err);
+    });
+  }
+
+  alert('Akun guru berhasil dibuat! Silakan login lalu tambahkan Mata Pelajaran & KKM di menu Mapel (KKM) & Siswa.');
+  switchAuthTab('guru');
+}
 
     function handleLoginGuru(e) {
       e.preventDefault();
