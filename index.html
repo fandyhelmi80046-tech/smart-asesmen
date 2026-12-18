@@ -124,7 +124,7 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap &amp; Gelar</label>
-            <input type="text" id="regNama" required placeholder="Contoh: Budi Santoso, S.Pd" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            <input type="text" id="regNama" required placeholder="Masukkan Nama Lengkap & Gelar" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">NIP</label>
@@ -200,24 +200,32 @@
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-base font-bold">Peserta Didik (NISN)</h2>
-            <div class="flex gap-1.5">
-              <label class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-3 py-1.5 rounded-lg cursor-pointer">
-                📤 Upload CSV
-                <input type="file" id="uploadCsvSiswa" accept=".csv,text/csv" class="hidden" onchange="handleUploadCsvSiswa(event)" />
-              </label>
-              <button type="button" onclick="eksporCsvSiswa()" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3 py-1.5 rounded-lg">📥 Ekspor CSV</button>
+            <button type="button" onclick="eksporCsvSiswa()" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3 py-1.5 rounded-lg">📥 Ekspor CSV</button>
+          </div>
+
+          <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 space-y-2.5">
+            <div class="text-xs font-bold text-indigo-800">Tempel Daftar Siswa (Copy-Paste dari Excel / Sheets)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">1. Pilih Kelas</label>
+                <select id="pasteSiswaKelas" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white"></select>
+              </div>
+              <div class="text-[11px] text-slate-600 flex items-end pb-1">
+                Format per baris: <code>NISN [Tab/Koma] Nama Lengkap</code>
+              </div>
             </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">2. Tempel (Paste) Data Siswa di Sini</label>
+              <textarea id="pasteSiswaText" rows="4" placeholder="Contoh:&#10;0081112223	Andi Pratama&#10;0081112224	Siti Rahmawati" class="w-full border border-slate-300 rounded-lg p-2 text-xs bg-white font-mono"></textarea>
+            </div>
+            <button type="button" onclick="handlePasteSiswa()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold py-2 rounded-lg transition">3. Simpan / Daftarkan Siswa</button>
           </div>
 
-          <div class="text-[11px] bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-600">
-            <strong>Format CSV Upload:</strong> <code>NISN,Nama_Lengkap,Kelas</code> (contoh: <code>0081112223,Budi Setiawan,VII-A</code>). Baris pertama header otomatis dilewati.
-          </div>
-
-          <form id="formTambahSiswa" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <form id="formTambahSiswa" class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-200">
             <input type="text" id="newSiswaNisn" required placeholder="NISN" class="border border-slate-300 rounded-lg px-2 py-2 text-xs" />
             <input type="text" id="newSiswaNama" required placeholder="Nama Lengkap" class="border border-slate-300 rounded-lg px-2 py-2 text-xs" />
             <select id="newSiswaKelas" required class="border border-slate-300 rounded-lg px-2 py-2 text-xs bg-white"></select>
-            <button type="submit" class="sm:col-span-3 bg-indigo-600 text-white text-xs font-semibold py-2 rounded-lg">Daftarkan Siswa Manual</button>
+            <button type="submit" class="sm:col-span-3 bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold py-2 rounded-lg">+ Tambah Satu Siswa Manual</button>
           </form>
 
           <div class="overflow-x-auto max-h-60">
@@ -230,10 +238,15 @@
       </div>
 
       <!-- TAB 2C: BUAT ASESMEN -->
-      <div id="guruPanelBuat" class="hidden bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6 max-w-4xl no-print">
-        <h2 class="text-lg font-bold mb-1">Buat Asesmen Baru</h2>
-        <p class="text-xs text-slate-500 mb-5">Mendukung Pilihan Ganda, PG Kompleks, Benar/Salah, Menjodohkan, Essay &amp; Upload Gambar Stimulus.</p>
-        <form id="formBuatAsesmen" class="space-y-4">
+      <div id="guruPanelBuat" class="hidden bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6 max-w-4xl no-print space-y-6">
+        <div>
+          <h2 class="text-lg font-bold mb-1">Buat Asesmen Baru</h2>
+          <p class="text-xs text-slate-500">Langkah 1: Simpan <strong>Jenis Asesmen</strong> terlebih dahulu. Langkah 2: Pilih jenis asesmen yang sudah disimpan lalu tambahkan butir soal.</p>
+        </div>
+
+        <!-- LANGKAH 1: SIMPAN JENIS ASESMEN -->
+        <form id="formSimpanJenisAsesmen" class="space-y-4 p-4 border border-slate-200 rounded-xl bg-slate-50">
+          <div class="text-xs font-bold text-indigo-800 uppercase tracking-wide">Langkah 1: Tambah &amp; Simpan Jenis Asesmen</div>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <label class="block text-xs font-semibold mb-1">Jenis Asesmen</label>
@@ -261,10 +274,23 @@
 
           <div id="blokJudulSumatif" class="hidden">
             <label class="block text-xs font-semibold mb-1">Judul Ujian Sumatif (Opsional)</label>
-            <input type="text" id="inputJudulSumatif" placeholder="Contoh: STS Ganjil 2026/2027" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            <input type="text" id="inputJudulSumatif" placeholder="Contoh: STS Ganjil 2026/2027" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
           </div>
 
-          <div class="pt-4 border-t border-slate-200">
+          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg text-sm transition">
+            Simpan Jenis Asesmen
+          </button>
+        </form>
+
+        <!-- LANGKAH 2: PILIH JENIS ASESMEN & TAMBAH SOAL -->
+        <form id="formBuatAsesmen" class="space-y-4 pt-2 border-t border-slate-200">
+          <div class="text-xs font-bold text-emerald-800 uppercase tracking-wide">Langkah 2: Pilih Jenis Asesmen &amp; Tambah Soal</div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Pilih Asesmen yang Sudah Disimpan</label>
+            <select id="pilihAsesmenUntukSoal" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+          </div>
+
+          <div class="pt-2">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 class="text-sm font-bold">Daftar Butir Soal</h3>
               <button type="button" onclick="tambahBarisSoal()" class="text-xs bg-indigo-600 text-white hover:bg-indigo-700 font-semibold px-3 py-1.5 rounded-lg">+ Tambah Soal</button>
@@ -273,7 +299,7 @@
           </div>
 
           <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg text-sm transition">
-            Simpan Asesmen ke Master Soal
+            Simpan Soal ke Asesmen yang Dipilih
           </button>
         </form>
       </div>
@@ -290,14 +316,14 @@
             </div>
             <div>
               <label class="block text-xs font-semibold mb-1">Mata Pelajaran</label>
-              <select id="manualMapel" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+              <select id="manualMapel" onchange="updateDropdownAsesmenManual()" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
             </div>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-semibold mb-1">Jenis Penilaian</label>
-              <select id="manualJenis" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+              <select id="manualJenis" onchange="updateDropdownAsesmenManual()" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
                 <option value="TP">Penilaian TP (Tujuan Pembelajaran)</option>
                 <option value="STS">Sumatif Tengah Semester (STS)</option>
                 <option value="SAS">Sumatif Akhir Semester (SAS)</option>
@@ -310,8 +336,13 @@
           </div>
 
           <div>
-            <label class="block text-xs font-semibold mb-1">Materi / Keterangan Penilaian</label>
-            <input type="text" id="manualMateri" required placeholder="Contoh: TP 3 - Pecahan / Nilai Praktik / STS Ganjil" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            <label class="block text-xs font-semibold mb-1">Pilih Asesmen yang Telah Dibuat</label>
+            <select id="manualPilihAsesmen" onchange="setMateriManualOtomatis()" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold mb-1">Materi / Keterangan Penilaian (Otomatis)</label>
+            <input type="text" id="manualMateri" required readonly placeholder="Otomatis terisi dari asesmen yang dipilih" class="w-full border border-slate-200 bg-slate-100 text-slate-700 rounded-lg px-3 py-2 text-sm cursor-not-allowed" />
           </div>
 
           <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg text-sm transition">
@@ -475,80 +506,11 @@
     ];
 
     var db = {
-      guru: [{ nip: '19850101', nama: 'Budi Santoso, S.Pd', pass: '1234' }],
-      mapel: {
-        '19850101': [
-          { nama: 'Matematika', kkm: 70 },
-          { nama: 'IPA', kkm: 75 }
-        ]
-      },
-      siswa: {
-        '19850101': [
-          { nisn: '0081234567', nama: 'Andi Pratama', kelas: 'VII-A' },
-          { nisn: '0087654321', nama: 'Siti Rahmawati', kelas: 'VII-B' }
-        ]
-      },
-      asesmen: {
-        '19850101': [
-          {
-            id: 'AS-101',
-            jenis: 'TP',
-            mapel: 'Matematika',
-            materi: 'Bilangan Bulat & Aljabar',
-            tp: 'Mampu menyelesaikan operasi hitung & mengenali konsep aljabar.',
-            aktif: true,
-            kelasTokens: [
-              { kelas: 'VII-A', token: 'MTK7A1' },
-              { kelas: 'VII-B', token: 'MTK7B2' }
-            ],
-            soal: [
-              {
-                tipe: 'PG',
-                tanya: 'Perhatikan gambar di samping. Hasil dari -5 + 8 adalah...',
-                gambar: 'https://placehold.co/450x300/e0e7ff/3730a3?text=Stimulus+Garis+Bilangan',
-                opsi: ['3', '-3', '13', '-13'],
-                kunci: 'A'
-              },
-              {
-                tipe: 'PGK',
-                tanya: 'Manakah yang merupakan bilangan prima? (Pilih lebih dari satu)',
-                gambar: '',
-                opsi: ['2', '4', '5', '9'],
-                kunci: ['A', 'C']
-              },
-              {
-                tipe: 'BS',
-                tanya: 'Hasil perkalian dua bilangan negatif selalu positif.',
-                gambar: '',
-                kunci: 'Benar'
-              },
-              {
-                tipe: 'MENJODOHKAN',
-                tanya: 'Pasangkan operasi hitung berikut:',
-                gambar: '',
-                pasangan: [
-                  { kiri: '2 x 5', kanan: '10' },
-                  { kiri: '12 : 3', kanan: '4' }
-                ]
-              },
-              {
-                tipe: 'ESSAY',
-                tanya: 'Jelaskan perbedaan bilangan bulat positif dan negatif!',
-                gambar: '',
-                kunci: ''
-              }
-            ]
-          }
-        ]
-      },
-      nilai: {
-        '19850101': [
-          { waktu: '10/12/2026 08:00', idAsesmen: 'DEMO-1', mapel: 'Matematika', nisn: '0081234567', nama: 'Andi Pratama', kelas: 'VII-A', jenis: 'TP', materi: 'TP 1 - Bilangan Bulat', skor: 78, status: 'Selesai' },
-          { waktu: '12/12/2026 08:00', idAsesmen: 'DEMO-2', mapel: 'Matematika', nisn: '0081234567', nama: 'Andi Pratama', kelas: 'VII-A', jenis: 'TP', materi: 'TP 2 - Bilangan Rasional', skor: 64, status: 'Selesai' },
-          { waktu: '14/12/2026 08:00', idAsesmen: 'DEMO-3', mapel: 'Matematika', nisn: '0081234567', nama: 'Andi Pratama', kelas: 'VII-A', jenis: 'STS', materi: 'STS Ganjil', skor: 85, status: 'Selesai' },
-          { waktu: '16/12/2026 08:00', idAsesmen: 'DEMO-4', mapel: 'Matematika', nisn: '0081234567', nama: 'Andi Pratama', kelas: 'VII-A', jenis: 'SAS', materi: 'SAS Ganjil', skor: 70, status: 'Selesai' }
-        ]
-      }
+      guru: [],
+      mapel: {},
+      siswa: {},
+      asesmen: {},
+      nilai: {}
     };
 
     var currentUser = null;
@@ -683,9 +645,11 @@
       var el1 = document.getElementById('newSiswaKelas');
       var el2 = document.getElementById('asesmenKelas');
       var el3 = document.getElementById('filterKelas');
+      var el4 = document.getElementById('pasteSiswaKelas');
       if (el1) el1.innerHTML = opts;
       if (el2) el2.innerHTML = opts;
       if (el3) el3.innerHTML = '<option value="SEMUA">Semua Kelas</option>' + opts;
+      if (el4) el4.innerHTML = opts;
     }
 
     function renderDropdownGuruSiswa() {
@@ -1001,7 +965,53 @@
         manSiswa.innerHTML = '<option value="">-- Belum ada siswa terdaftar --</option>';
       }
 
+      updateDropdownAsesmenUntukSoal();
+      updateDropdownAsesmenManual();
       renderRekapNilai();
+    }
+
+    function updateDropdownAsesmenUntukSoal() {
+      var sel = document.getElementById('pilihAsesmenUntukSoal');
+      if (!sel || !currentUser || currentUser.role !== 'guru') return;
+      var list = db.asesmen[currentUser.nip] || [];
+      if (!list.length) {
+        sel.innerHTML = '<option value="">-- Simpan Jenis Asesmen terlebih dahulu pada Langkah 1 --</option>';
+        return;
+      }
+      sel.innerHTML = list.map(function(a) {
+        return '<option value="' + a.id + '">' + a.jenis + ' | ' + a.mapel + ' — ' + a.materi + ' (' + (a.soal ? a.soal.length : 0) + ' soal)</option>';
+      }).join('');
+    }
+
+    function updateDropdownAsesmenManual() {
+      var sel = document.getElementById('manualPilihAsesmen');
+      var inpMateri = document.getElementById('manualMateri');
+      if (!sel || !inpMateri || !currentUser || currentUser.role !== 'guru') return;
+      var mapel = document.getElementById('manualMapel').value;
+      var jenis = document.getElementById('manualJenis').value;
+      var list = (db.asesmen[currentUser.nip] || []).filter(function(a) {
+        if (mapel && a.mapel !== mapel) return false;
+        if (jenis && a.jenis !== jenis) return false;
+        return true;
+      });
+      if (!list.length) {
+        sel.innerHTML = '<option value="">-- Belum ada asesmen ' + jenis + ' untuk ' + (mapel || 'mapel ini') + ' --</option>';
+        inpMateri.value = '';
+        return;
+      }
+      sel.innerHTML = list.map(function(a) {
+        return '<option value="' + a.id + '">' + a.jenis + ' - ' + a.materi + '</option>';
+      }).join('');
+      setMateriManualOtomatis();
+    }
+
+    function setMateriManualOtomatis() {
+      var sel = document.getElementById('manualPilihAsesmen');
+      var inpMateri = document.getElementById('manualMateri');
+      if (!sel || !inpMateri || !currentUser || currentUser.role !== 'guru') return;
+      var id = sel.value;
+      var found = (db.asesmen[currentUser.nip] || []).find(function(a) { return a.id === id; });
+      inpMateri.value = found ? found.materi : '';
     }
 
     function handleInputNilaiManual(e) {
@@ -1039,43 +1049,41 @@
       switchGuruTab('nilai');
     }
 
-    function handleUploadCsvSiswa(e) {
-      var file = e.target.files[0];
-      if (!file) return;
-      var reader = new FileReader();
-      reader.onload = function(evt) {
-        var text = evt.target.result;
-        var lines = text.split(/\r?\n/);
-        var added = 0;
-        var nip = currentUser.nip;
-        if (!db.siswa[nip]) db.siswa[nip] = [];
+    function handlePasteSiswa() {
+      var kelas = document.getElementById('pasteSiswaKelas').value;
+      var text = document.getElementById('pasteSiswaText').value.trim();
+      if (!text) {
+        alert('Silakan tempel (paste) daftar siswa terlebih dahulu!');
+        return;
+      }
+      var lines = text.split(/\r?\n/);
+      var added = 0;
+      var nip = currentUser.nip;
+      if (!db.siswa[nip]) db.siswa[nip] = [];
 
-        for (var i = 0; i < lines.length; i++) {
-          var line = lines[i].trim();
-          if (!line) continue;
-          var parts = line.split(/[,;]/).map(function(p) {
-            return p.replace(/^["']|["']$/g, '').trim();
-          });
-          if (parts.length < 3) continue;
-          if (i === 0 && parts[0].toUpperCase().indexOf('NISN') !== -1) continue;
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].trim();
+        if (!line) continue;
+        var parts = line.split(/[\t,;]/).map(function(p) {
+          return p.replace(/^["']|["']$/g, '').trim();
+        }).filter(function(p) { return p !== ''; });
+        if (parts.length < 2) continue;
+        if (i === 0 && parts[0].toUpperCase().indexOf('NISN') !== -1) continue;
 
-          var nisn = parts[0];
-          var nama = parts[1];
-          var kelas = parts[2];
-          if (!nisn || !nama) continue;
+        var nisn = parts[0];
+        var nama = parts[1];
+        if (!nisn || !nama) continue;
 
-          var sudahAda = db.siswa[nip].some(function(s) { return s.nisn === nisn; });
-          if (!sudahAda) {
-            db.siswa[nip].push({ nisn: nisn, nama: nama, kelas: kelas });
-            added++;
-          }
+        var sudahAda = db.siswa[nip].some(function(s) { return s.nisn === nisn; });
+        if (!sudahAda) {
+          db.siswa[nip].push({ nisn: nisn, nama: nama, kelas: kelas });
+          added++;
         }
-        e.target.value = '';
-        refreshSemuaDataGuru();
-        simpanSemuaKeDrive(true);
-        alert('Upload selesai! ' + added + ' peserta didik baru berhasil ditambahkan & disimpan ke Google Sheets.');
-      };
-      reader.readAsText(file);
+      }
+      document.getElementById('pasteSiswaText').value = '';
+      refreshSemuaDataGuru();
+      simpanSemuaKeDrive(true);
+      alert('Berhasil! ' + added + ' peserta didik baru kelas ' + kelas + ' telah didaftarkan & disimpan ke Google Sheets.');
     }
 
     function toggleInputBobot() {
@@ -1249,7 +1257,7 @@
       }
     }
 
-    function handleSimpanAsesmen(e) {
+    function handleSimpanJenisAsesmen(e) {
       e.preventDefault();
       var mapel = document.getElementById('asesmenMapel').value;
       if (!mapel) return alert('Silakan tambahkan Mata Pelajaran terlebih dahulu di menu Mapel (KKM) & Siswa!');
@@ -1257,7 +1265,35 @@
       var kelas = document.getElementById('asesmenKelas').value;
       var materi = jenis === 'TP' ? document.getElementById('inputMateri').value.trim() : (document.getElementById('inputJudulSumatif').value.trim() || (jenis + ' ' + mapel));
       var tp = jenis === 'TP' ? document.getElementById('inputTP').value.trim() : '-';
-      var soalList = [];
+      var newId = 'AS-' + Date.now().toString().slice(-4);
+      if (!db.asesmen[currentUser.nip]) db.asesmen[currentUser.nip] = [];
+      db.asesmen[currentUser.nip].push({
+        id: newId,
+        jenis: jenis,
+        mapel: mapel,
+        materi: materi,
+        tp: tp,
+        aktif: false,
+        kelasTokens: [{ kelas: kelas, token: buatTokenAcak(6) }],
+        soal: []
+      });
+      e.target.reset();
+      toggleKondisionalTP();
+      refreshSemuaDataGuru();
+      document.getElementById('pilihAsesmenUntukSoal').value = newId;
+      simpanSemuaKeDrive(true);
+      alert('Jenis Asesmen berhasil disimpan! Sekarang silakan tambahkan soal pada asesmen yang dipilih.');
+    }
+
+    function handleSimpanAsesmen(e) {
+      e.preventDefault();
+      var idAsesmen = document.getElementById('pilihAsesmenUntukSoal').value;
+      if (!idAsesmen) return alert('Silakan simpan dan pilih Jenis Asesmen terlebih dahulu pada Langkah 1!');
+      var target = (db.asesmen[currentUser.nip] || []).find(function(a) { return a.id === idAsesmen; });
+      if (!target) return alert('Asesmen tidak ditemukan!');
+      if (!target.soal) target.soal = [];
+
+      var added = 0;
       document.querySelectorAll('.soal-item').forEach(function(el) {
         var sid = el.getAttribute('data-sid');
         var tipe = el.querySelector('.inp-tipe').value;
@@ -1266,23 +1302,17 @@
         else if (tipe === 'PGK') { base.opsi = [el.querySelector('.inp-a').value, el.querySelector('.inp-b').value, el.querySelector('.inp-c').value, el.querySelector('.inp-d').value]; base.kunci = Array.prototype.map.call(el.querySelectorAll('.inp-pgk-kunci:checked'), function(c) { return c.value; }); }
         else if (tipe === 'BS') base.kunci = el.querySelector('.inp-kunci').value;
         else if (tipe === 'MENJODOHKAN') base.pasangan = [{ kiri: el.querySelector('.inp-kiri-1').value, kanan: el.querySelector('.inp-kanan-1').value }, { kiri: el.querySelector('.inp-kiri-2').value, kanan: el.querySelector('.inp-kanan-2').value }];
-        soalList.push(base);
+        target.soal.push(base);
+        added++;
       });
-      db.asesmen[currentUser.nip].push({
-        id: 'AS-' + Date.now().toString().slice(-4),
-        jenis: jenis, mapel: mapel, materi: materi, tp: tp, aktif: false,
-        kelasTokens: [{ kelas: kelas, token: buatTokenAcak(6) }],
-        soal: soalList
-      });
+
       soalUploads = {};
-      e.target.reset();
       document.getElementById('containerButirSoal').innerHTML = '';
       tambahBarisSoal();
-      toggleKondisionalTP();
       refreshSemuaDataGuru();
       simpanSemuaKeDrive(true);
       switchGuruTab('master');
-      alert('Asesmen berhasil disimpan ke Master Soal & Google Sheets! Anda bisa menambahkan kelas lain dengan token berbeda.');
+      alert(added + ' soal berhasil ditambahkan ke asesmen "' + target.materi + '" & disimpan ke Google Sheets!');
     }
 
     function handleTambahMapel(e) {
@@ -1570,6 +1600,7 @@
       document.getElementById('formDaftarGuru').addEventListener('submit', handleDaftarGuru);
       document.getElementById('formTambahMapel').addEventListener('submit', handleTambahMapel);
       document.getElementById('formTambahSiswa').addEventListener('submit', handleTambahSiswa);
+      document.getElementById('formSimpanJenisAsesmen').addEventListener('submit', handleSimpanJenisAsesmen);
       document.getElementById('formBuatAsesmen').addEventListener('submit', handleSimpanAsesmen);
       document.getElementById('formInputManual').addEventListener('submit', handleInputNilaiManual);
 
