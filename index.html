@@ -470,7 +470,7 @@
             <p class="text-xs text-slate-500">Menampilkan catatan pelanggaran siswa (pindah tab, keluar fullscreen, keluar aplikasi) selama ujian berlangsung. Guru dapat melakukan <strong>Reset Ujian</strong> agar siswa dapat mengulang dari awal.</p>
           </div>
           <div class="flex gap-2 no-print">
-            <button type="button" onclick="renderPelanggaranGuru()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-2 rounded-lg">🔄 Segarkan</button>
+            <button type="button" onclick="muatDataGuruDariServer(); tampilkanToast('loading', 'Memuat data terbaru dari Sheets...'); setTimeout(function(){ renderPelanggaranGuru(); tampilkanToast('success', 'Data pelanggaran diperbarui'); }, 1500);" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-2 rounded-lg">🔄 Segarkan</button>
             <button type="button" onclick="hapusSemuaPelanggaran()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold px-3 py-2 rounded-lg">🗑 Bersihkan Riwayat</button>
           </div>
         </div>
@@ -1831,8 +1831,7 @@
     function catatPelanggaranSiswa(alasan, tindakan) {
       if (!activeExam || !currentUser) return;
       var nipGuru = currentUser.nipGuru;
-      if (!db.pelanggaran[nipGuru]) db.pelanggaran[nipGuru] = [];
-      db.pelanggaran[nipGuru].push({
+      var dataPelanggaran = {
         id: 'PL-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
         waktu: new Date().toLocaleString('id-ID'),
         nisn: currentUser.nisn,
@@ -1845,12 +1844,33 @@
         alasan: alasan,
         pelanggaranKe: jumlahPelanggaran,
         tindakan: tindakan
-      });
+      };
+      if (!db.pelanggaran[nipGuru]) db.pelanggaran[nipGuru] = [];
+      db.pelanggaran[nipGuru].push(dataPelanggaran);
+
       try {
         if (typeof window.localStorage !== 'undefined') {
           window.localStorage.setItem('smartAsesmenDB_v4', JSON.stringify(db));
         }
       } catch (e) {}
+
+      // Kirim otomatis ke Google Sheets agar langsung muncul di dasbor guru meski beda perangkat
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run.simpanSatuPelanggaranSiswa(nipGuru, dataPelanggaran);
+      } else {
+        fetch(GAS_WEBAPP_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'simpanPelanggaranSiswa',
+            nip: nipGuru,
+            pelanggaran: dataPelanggaran
+          })
+        }).catch(function(err) {
+          console.error('Gagal kirim pelanggaran ke Sheets:', err);
+        });
+      }
     }
 
     function tanganiPelanggaranCurang(alasan) {
@@ -1921,8 +1941,7 @@
       var list = db.pelanggaran[nip] || [];
       var p = list[idx];
       if (!p) return;
-      if (!confirm('Reset ujian untuk ' + p.nama + ' (' + p.kelas + ') pada ujian ' + labelJenis(p.jenis) + ' - ' + p.mapel + '?
-Nilai sebelumnya (jika ada) akan dihapus agar siswa bisa memulai ujian dari awal.')) return;
+      if (!confirm('Reset ujian untuk ' + p.nama + ' (' + p.kelas + ') pada ujian ' + labelJenis(p.jenis) + ' - ' + p.mapel + '?\nNilai sebelumnya (jika ada) akan dihapus agar siswa bisa memulai ujian dari awal.')) return;
 
       if (db.nilai[nip]) {
         db.nilai[nip] = db.nilai[nip].filter(function(n) {
