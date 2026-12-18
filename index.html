@@ -30,7 +30,7 @@
         <img src="logo-smpn5.jpg" alt="Logo SMP Negeri 5 Langke Rembong" class="w-11 h-11 sm:w-12 sm:h-12 object-contain bg-white rounded-full p-0.5 shadow shrink-0" />
         <div>
           <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">SmartAsesmen Sekolah (CBT)</h1>
-          <p class="text-[11px] sm:text-xs text-indigo-200">SMP Negeri 5 Langke Rembong • TP, STS &amp; SAS</p>
+          <p class="text-[11px] sm:text-xs text-indigo-200">SMP Negeri 5 Langke Rembong • Penilaian Formatif, STS &amp; SAS</p>
         </div>
       </div>
       <div id="userHeaderInfo" class="hidden items-center gap-2 flex-wrap">
@@ -64,7 +64,13 @@
         <form id="formLoginSiswa" class="space-y-4">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Guru</label>
-            <select id="siswaSelectGuru" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"></select>
+            <select id="siswaSelectGuru" onchange="renderUjianAktifSiswa()" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Ujian yang Sedang Aktif</label>
+            <select id="siswaSelectUjian" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-white">
+              <option value="">-- Pilih Guru terlebih dahulu --</option>
+            </select>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">NISN (Sebagai Password)</label>
@@ -81,6 +87,8 @@
             <div class="flex justify-between gap-2"><span class="text-slate-500">NISN</span><span id="konfNisn" class="font-bold text-slate-800"></span></div>
             <div class="flex justify-between gap-2"><span class="text-slate-500">Kelas / Rombel</span><span id="konfKelas" class="font-bold text-slate-800"></span></div>
             <div class="flex justify-between gap-2"><span class="text-slate-500">Guru</span><span id="konfGuru" class="font-bold text-indigo-700 text-right"></span></div>
+            <div class="flex justify-between gap-2"><span class="text-slate-500">Mata Pelajaran</span><span id="konfMapel" class="font-bold text-slate-800 text-right"></span></div>
+            <div class="flex justify-between gap-2"><span class="text-slate-500">Jenis Ujian</span><span id="konfJenis" class="font-bold text-indigo-700 text-right"></span></div>
           </div>
           <p class="text-xs text-slate-500 text-center">Apakah data diri di atas sudah benar?</p>
           <div class="grid grid-cols-2 gap-3">
@@ -169,6 +177,7 @@
                 <th class="p-3 border">Mata Pelajaran</th>
                 <th class="p-3 border">Topik / Materi &amp; TP</th>
                 <th class="p-3 border text-center">Jml Soal</th>
+                <th class="p-3 border text-center">Durasi Ujian</th>
                 <th class="p-3 border">Kelas &amp; Token Ujian (Per Kelas)</th>
                 <th class="p-3 border text-center no-print">Tuas Ujian</th>
                 <th class="p-3 border text-center no-print">Aksi</th>
@@ -251,7 +260,7 @@
             <div>
               <label class="block text-xs font-semibold mb-1">Jenis Asesmen</label>
               <select id="jenisAsesmen" onchange="toggleKondisionalTP()" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
-                <option value="TP">Asesmen TP (Per Tujuan Pembelajaran)</option>
+                <option value="TP">Penilaian Formatif (Per Tujuan Pembelajaran)</option>
                 <option value="STS">Sumatif Tengah Semester (STS)</option>
                 <option value="SAS">Sumatif Akhir Semester (SAS)</option>
               </select>
@@ -267,7 +276,7 @@
           </div>
 
           <div id="blokKondisionalTP" class="p-4 bg-indigo-50 border border-indigo-200 rounded-xl space-y-3">
-            <div class="text-xs font-bold text-indigo-800">Wajib diisi untuk Asesmen TP:</div>
+            <div class="text-xs font-bold text-indigo-800">Wajib diisi untuk Penilaian Formatif:</div>
             <input type="text" id="inputMateri" placeholder="Topik / Bab / Materi *" class="w-full border border-indigo-300 rounded-lg px-3 py-2 text-sm bg-white" />
             <textarea id="inputTP" rows="2" placeholder="Tujuan Pembelajaran (TP) *" class="w-full border border-indigo-300 rounded-lg px-3 py-2 text-sm bg-white"></textarea>
           </div>
@@ -306,7 +315,7 @@
 
       <!-- TAB 2D: INPUT NILAI MANUAL (TP, STS, SAS) -->
       <div id="guruPanelManual" class="hidden bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6 max-w-2xl no-print">
-        <h2 class="text-lg font-bold mb-1">Input Nilai Manual (TP, STS, SAS)</h2>
+        <h2 class="text-lg font-bold mb-1">Input Nilai Manual (Penilaian Formatif, STS, SAS)</h2>
         <p class="text-xs text-slate-500 mb-5">Gunakan menu ini untuk memasukkan nilai ujian tertulis, praktik, tugas, atau remedial. Nilai otomatis tergabung ke <strong>Rekap Nilai &amp; Nilai Rapor</strong>.</p>
         <form id="formInputManual" class="space-y-4">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -324,7 +333,7 @@
             <div>
               <label class="block text-xs font-semibold mb-1">Jenis Penilaian</label>
               <select id="manualJenis" onchange="updateDropdownAsesmenManual()" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
-                <option value="TP">Penilaian TP (Tujuan Pembelajaran)</option>
+                <option value="TP">Penilaian Formatif (Tujuan Pembelajaran)</option>
                 <option value="STS">Sumatif Tengah Semester (STS)</option>
                 <option value="SAS">Sumatif Akhir Semester (SAS)</option>
               </select>
@@ -379,7 +388,7 @@
               <label class="block text-[11px] font-bold text-slate-600 mb-1">Mode Cetak / Jenis</label>
               <select id="filterJenis" onchange="renderRekapNilai()" class="w-full border rounded-lg px-2.5 py-1.5 text-xs bg-white">
                 <option value="SEMUA_RAPOR">Cetak Semua (TP, STS, SAS + Nilai Rapor)</option>
-                <option value="TP">Hanya Asesmen TP</option>
+                <option value="TP">Hanya Penilaian Formatif</option>
                 <option value="STS">Hanya Sumatif Tengah Semester (STS)</option>
                 <option value="SAS">Hanya Sumatif Akhir Semester (SAS)</option>
               </select>
@@ -396,7 +405,7 @@
 
           <div id="boxInputBobot" class="hidden pt-2 border-t border-slate-200 flex flex-wrap items-center gap-4 text-xs">
             <span class="font-bold text-indigo-700">Bobot Asesmen (%):</span>
-            <label>TP: <input type="number" id="bobotTP" value="40" min="0" max="100" onchange="renderRekapNilai()" class="w-16 border rounded px-2 py-1 text-center bg-white" />%</label>
+            <label>Formatif: <input type="number" id="bobotTP" value="40" min="0" max="100" onchange="renderRekapNilai()" class="w-16 border rounded px-2 py-1 text-center bg-white" />%</label>
             <label>STS: <input type="number" id="bobotSTS" value="30" min="0" max="100" onchange="renderRekapNilai()" class="w-16 border rounded px-2 py-1 text-center bg-white" />%</label>
             <label>SAS: <input type="number" id="bobotSAS" value="30" min="0" max="100" onchange="renderRekapNilai()" class="w-16 border rounded px-2 py-1 text-center bg-white" />%</label>
           </div>
@@ -404,7 +413,7 @@
 
         <div id="boxTabelRapor" class="space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-sm font-bold text-indigo-800">Ringkasan Nilai Rapor (TP, STS &amp; SAS)</h3>
+            <h3 class="text-sm font-bold text-indigo-800">Ringkasan Nilai Rapor (Penilaian Formatif, STS &amp; SAS)</h3>
             <span id="labelRumusAktif" class="text-[11px] font-semibold bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full"></span>
           </div>
           <div class="overflow-x-auto">
@@ -415,7 +424,7 @@
                   <th class="p-2.5 border">Nama Siswa</th>
                   <th class="p-2.5 border text-center">Kelas</th>
                   <th class="p-2.5 border text-center">KKM</th>
-                  <th class="p-2.5 border text-center">Nilai TP</th>
+                  <th class="p-2.5 border text-center">Penilaian Formatif</th>
                   <th class="p-2.5 border text-center">STS</th>
                   <th class="p-2.5 border text-center">SAS</th>
                   <th class="p-2.5 border text-center bg-indigo-100">Nilai Rapor</th>
@@ -461,7 +470,11 @@
             <p id="ujianAktifSub" class="text-[11px] sm:text-xs text-indigo-200"></p>
           </div>
         </div>
-        <div class="flex items-center gap-2 sm:gap-3">
+        <div class="flex items-center gap-2 sm:gap-3 flex-wrap justify-end">
+          <button type="button" onclick="toggleMenuSoal()" class="bg-white/15 hover:bg-white/25 border border-white/30 text-white text-xs sm:text-sm font-bold px-3 py-1 rounded-lg transition flex items-center gap-1.5">
+            ☰ Daftar Soal
+          </button>
+          <span id="timerUjian" class="bg-amber-500 text-slate-900 text-xs sm:text-sm font-mono font-bold px-3 py-1 rounded-lg shadow">⏱ 00:00:00</span>
           <span class="bg-rose-600 text-[10px] sm:text-[11px] font-bold px-2.5 sm:px-3 py-1 rounded-full animate-pulse">● Anti-Curang Aktif</span>
           <span id="labelNoSoal" class="bg-indigo-900 text-[11px] sm:text-xs font-bold px-2.5 sm:px-3 py-1 rounded-lg">Soal 1 / 1</span>
         </div>
@@ -489,6 +502,29 @@
         <div class="flex gap-2">
           <button type="button" onclick="navigasiSoal(1)" id="btnNextSoal" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">Berikutnya →</button>
           <button type="button" onclick="konfirmasiSelesaiUjian()" id="btnSelesaiUjian" class="hidden px-4 sm:px-5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white">✔ Selesai &amp; Kirim</button>
+        </div>
+      </div>
+
+      <!-- MENU / DRAWER DAFTAR NOMOR SOAL -->
+      <div id="menuSoalOverlay" class="hidden fixed inset-0 bg-slate-900/50 z-[60] flex items-center justify-center p-4" onclick="if(event.target===this) toggleMenuSoal(false)">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
+          <div class="bg-indigo-800 text-white px-5 py-3.5 flex items-center justify-between">
+            <div>
+              <h4 class="font-bold text-sm sm:text-base">Daftar Nomor Soal</h4>
+              <p id="ringkasanStatusSoal" class="text-[11px] text-indigo-200">0 sudah dijawab • 0 belum dijawab</p>
+            </div>
+            <button type="button" onclick="toggleMenuSoal(false)" class="bg-white/15 hover:bg-white/25 rounded-lg px-2.5 py-1 text-xs font-bold">✕ Tutup</button>
+          </div>
+          <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-3 text-[11px] font-semibold text-slate-600">
+            <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-indigo-600 inline-block"></span> Sedang dibuka</span>
+            <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-emerald-100 border border-emerald-500 inline-block"></span> Sudah dijawab</span>
+            <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-white border border-slate-300 inline-block"></span> Belum dijawab</span>
+          </div>
+          <div id="gridMenuSoal" class="p-5 overflow-y-auto grid grid-cols-5 sm:grid-cols-6 gap-2.5"></div>
+          <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-between items-center gap-2">
+            <button type="button" onclick="keSoalBelumDijawab()" class="text-xs bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold px-3 py-2 rounded-lg transition">Ke Soal Belum Dijawab →</button>
+            <button type="button" onclick="toggleMenuSoal(false)" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-lg transition">Lanjut Mengerjakan</button>
+          </div>
         </div>
       </div>
     </section>
@@ -521,6 +557,21 @@
     var sedangUjian = false;
     var soalUploads = {};
     var counterSoalId = 0;
+    var timerInterval = null;
+    var sisaDetikUjian = 0;
+
+    function labelJenis(jenis) {
+      if (jenis === 'TP') return 'Penilaian Formatif';
+      return jenis || '';
+    }
+
+    function formatDurasi(menit) {
+      var m = Number(menit) || 60;
+      if (m < 60) return m + ' Menit';
+      var jam = Math.floor(m / 60);
+      var sisa = m % 60;
+      return sisa === 0 ? jam + ' Jam' : jam + ' Jam ' + sisa + ' Menit';
+    }
 
     function cap(s) {
       return s.charAt(0).toUpperCase() + s.slice(1);
@@ -680,21 +731,57 @@
       document.getElementById('formDaftarGuru').classList.toggle('hidden', tab !== 'daftar');
     }
 
+    function renderUjianAktifSiswa() {
+      var nipGuru = document.getElementById('siswaSelectGuru').value;
+      var selUjian = document.getElementById('siswaSelectUjian');
+      if (!selUjian) return;
+      if (!nipGuru) {
+        selUjian.innerHTML = '<option value="">-- Pilih Guru terlebih dahulu --</option>';
+        return;
+      }
+      var aktifList = (db.asesmen[nipGuru] || []).filter(function(a) { return a.aktif === true; });
+      if (!aktifList.length) {
+        selUjian.innerHTML = '<option value="">-- Tidak ada ujian yang sedang aktif pada guru ini --</option>';
+        return;
+      }
+      selUjian.innerHTML = '<option value="">-- Pilih Ujian Aktif --</option>' + aktifList.map(function(a) {
+        return '<option value="' + a.id + '">' + labelJenis(a.jenis) + ' | ' + a.mapel + ' — ' + a.materi + ' (' + formatDurasi(a.durasi) + ')</option>';
+      }).join('');
+    }
+
     function handleCekDataSiswa(e) {
       e.preventDefault();
       var nipGuru = document.getElementById('siswaSelectGuru').value;
+      var idUjian = document.getElementById('siswaSelectUjian').value;
       var nisn = document.getElementById('siswaNisn').value.trim();
       var guru = db.guru.find(function(g) { return g.nip === nipGuru; });
+      var ujian = (db.asesmen[nipGuru] || []).find(function(a) { return a.id === idUjian && a.aktif; });
       var siswa = (db.siswa[nipGuru] || []).find(function(s) { return s.nisn === nisn; });
+      if (!ujian) {
+        alert('Silakan pilih ujian yang sedang aktif terlebih dahulu!');
+        return;
+      }
       if (!siswa || !guru) {
         alert('Data tidak ditemukan! NISN belum terdaftar pada guru ini.');
         return;
       }
-      tempSiswa = { nisn: siswa.nisn, nama: siswa.nama, kelas: siswa.kelas, nipGuru: nipGuru, namaGuru: guru.nama };
+      tempSiswa = {
+        nisn: siswa.nisn,
+        nama: siswa.nama,
+        kelas: siswa.kelas,
+        nipGuru: nipGuru,
+        namaGuru: guru.nama,
+        idUjian: ujian.id,
+        mapelUjian: ujian.mapel,
+        jenisUjian: ujian.jenis,
+        materiUjian: ujian.materi
+      };
       document.getElementById('konfNama').textContent = siswa.nama;
       document.getElementById('konfNisn').textContent = siswa.nisn;
       document.getElementById('konfKelas').textContent = siswa.kelas;
       document.getElementById('konfGuru').textContent = guru.nama;
+      document.getElementById('konfMapel').textContent = ujian.mapel;
+      document.getElementById('konfJenis').textContent = labelJenis(ujian.jenis) + ' (' + ujian.materi + ')';
       document.getElementById('formLoginSiswa').classList.add('hidden');
       document.getElementById('boxKonfirmasiSiswa').classList.remove('hidden');
     }
@@ -718,7 +805,7 @@
       if (!tempSiswa) return kembaliKeLoginSiswa();
       var token = document.getElementById('inputTokenSiswa').value.trim().toUpperCase();
       var exam = (db.asesmen[tempSiswa.nipGuru] || []).find(function(a) {
-        if (!a.aktif) return false;
+        if (!a.aktif || a.id !== tempSiswa.idUjian) return false;
         return (a.kelasTokens || []).some(function(kt) {
           return kt.kelas === tempSiswa.kelas && (kt.token || '').toUpperCase() === token;
         });
@@ -800,6 +887,7 @@
 
     function logout() {
       sedangUjian = false;
+      hentikanTimerUjian();
       currentUser = null;
       tempSiswa = null;
       activeExam = null;
@@ -878,6 +966,13 @@
       }
     }
 
+    function ubahDurasiAsesmen(idx, val) {
+      var num = Number(val) || 60;
+      db.asesmen[currentUser.nip][idx].durasi = num;
+      simpanSemuaKeDrive(true);
+      tampilkanToast('success', 'Durasi ujian diubah menjadi ' + formatDurasi(num));
+    }
+
     function refreshSemuaDataGuru() {
       var nip = currentUser.nip;
       var tbodyM = document.getElementById('tbodyMasterSoal');
@@ -900,11 +995,27 @@
         var lblColor = a.aktif ? 'text-emerald-700' : 'text-slate-400';
         var lblText = a.aktif ? 'AKTIF' : 'OFF';
 
+        var durasiAktif = Number(a.durasi) || 60;
+        var opsiDurasi = [
+          { v: 30, l: '30 Menit' },
+          { v: 45, l: '45 Menit' },
+          { v: 60, l: '1 Jam (60 mnt)' },
+          { v: 90, l: '1,5 Jam (90 mnt)' },
+          { v: 120, l: '2 Jam (120 mnt)' },
+          { v: 150, l: '2,5 Jam (150 mnt)' },
+          { v: 180, l: '3 Jam (180 mnt)' }
+        ].map(function(o) {
+          return '<option value="' + o.v + '"' + (o.v === durasiAktif ? ' selected' : '') + '>' + o.l + '</option>';
+        }).join('');
+
         tbodyM.innerHTML += '<tr>' +
-          '<td class="p-3 border font-bold text-indigo-700 align-top">' + a.jenis + '</td>' +
+          '<td class="p-3 border font-bold text-indigo-700 align-top">' + labelJenis(a.jenis) + '</td>' +
           '<td class="p-3 border align-top">' + a.mapel + '</td>' +
           '<td class="p-3 border align-top"><div class="font-semibold">' + a.materi + '</div><div class="text-xs text-slate-500">' + a.tp + '</div></td>' +
           '<td class="p-3 border text-center align-top">' + a.soal.length + '</td>' +
+          '<td class="p-3 border text-center align-top">' +
+            '<select onchange="ubahDurasiAsesmen(' + idx + ', this.value)" class="border rounded px-2 py-1 text-xs bg-white font-semibold text-indigo-700">' + opsiDurasi + '</select>' +
+          '</td>' +
           '<td class="p-3 border align-top min-w-[230px]">' +
             (ktList || '<div class="text-xs text-slate-400 italic mb-1">Belum ada kelas</div>') +
             '<div class="flex gap-1 mt-1 no-print">' +
@@ -979,7 +1090,7 @@
         return;
       }
       sel.innerHTML = list.map(function(a) {
-        return '<option value="' + a.id + '">' + a.jenis + ' | ' + a.mapel + ' — ' + a.materi + ' (' + (a.soal ? a.soal.length : 0) + ' soal)</option>';
+        return '<option value="' + a.id + '">' + labelJenis(a.jenis) + ' | ' + a.mapel + ' — ' + a.materi + ' (' + (a.soal ? a.soal.length : 0) + ' soal)</option>';
       }).join('');
     }
 
@@ -1000,7 +1111,7 @@
         return;
       }
       sel.innerHTML = list.map(function(a) {
-        return '<option value="' + a.id + '">' + a.jenis + ' - ' + a.materi + '</option>';
+        return '<option value="' + a.id + '">' + labelJenis(a.jenis) + ' - ' + a.materi + '</option>';
       }).join('');
       setMateriManualOtomatis();
     }
@@ -1136,7 +1247,7 @@
       document.getElementById('boxTabelRapor').classList.toggle('hidden', fJenis !== 'SEMUA_RAPOR');
       var labelRumus = {
         RATA_RATA: 'Rumus: Rata-rata',
-        PEMBOBOTAN: 'Rumus: Pembobotan (' + document.getElementById('bobotTP').value + '% TP, ' + document.getElementById('bobotSTS').value + '% STS, ' + document.getElementById('bobotSAS').value + '% SAS)',
+        PEMBOBOTAN: 'Rumus: Pembobotan (' + document.getElementById('bobotTP').value + '% Formatif, ' + document.getElementById('bobotSTS').value + '% STS, ' + document.getElementById('bobotSAS').value + '% SAS)',
         PERSENTASE_TP: 'Rumus: Persentase Ketercapaian (>= KKM)'
       };
       document.getElementById('labelRumusAktif').textContent = labelRumus[rumus];
@@ -1187,7 +1298,7 @@
           '<td class="p-2.5 border"><strong>' + n.nama + '</strong><br><span class="text-[10px] text-slate-500">' + n.nisn + '</span></td>' +
           '<td class="p-2.5 border">' + n.kelas + '</td>' +
           '<td class="p-2.5 border">' + n.mapel + ' (KKM ' + kkm + ')</td>' +
-          '<td class="p-2.5 border">' + n.jenis + ' - ' + n.materi + '</td>' +
+          '<td class="p-2.5 border">' + labelJenis(n.jenis) + ' - ' + n.materi + '</td>' +
           '<td class="p-2.5 border text-center font-bold text-indigo-700">' + n.skor + '</td>' +
           '<td class="p-2.5 border text-center">' + tuntasBadge + '</td>' +
           '<td class="p-2.5 border text-center"><span class="text-[10px] font-bold px-2 py-0.5 rounded ' + stBadge + '">' + n.status + '</span></td>' +
@@ -1274,6 +1385,7 @@
         materi: materi,
         tp: tp,
         aktif: false,
+        durasi: 60,
         kelasTokens: [{ kelas: kelas, token: buatTokenAcak(6) }],
         soal: []
       });
@@ -1358,15 +1470,55 @@
       if (document.fullscreenElement) document.exitFullscreen().catch(function() {});
     }
 
+    function updateTampilanTimer() {
+      var el = document.getElementById('timerUjian');
+      if (!el) return;
+      var s = Math.max(0, sisaDetikUjian);
+      var jam = Math.floor(s / 3600);
+      var menit = Math.floor((s % 3600) / 60);
+      var detik = s % 60;
+      var pad = function(n) { return n < 10 ? '0' + n : '' + n; };
+      el.textContent = '⏱ ' + pad(jam) + ':' + pad(menit) + ':' + pad(detik);
+      if (s <= 300) {
+        el.classList.remove('bg-amber-500', 'text-slate-900');
+        el.classList.add('bg-rose-600', 'text-white', 'animate-pulse');
+      } else {
+        el.classList.add('bg-amber-500', 'text-slate-900');
+        el.classList.remove('bg-rose-600', 'text-white', 'animate-pulse');
+      }
+    }
+
+    function hentikanTimerUjian() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
     function mulaiUjianFullscreen(exam) {
       activeExam = exam;
       currentSoalIdx = 0;
       jawabanSiswa = {};
       sedangUjian = true;
       masukFullscreen();
-      document.getElementById('ujianAktifJudul').textContent = activeExam.jenis + ': ' + activeExam.materi;
-      document.getElementById('ujianAktifSub').textContent = currentUser.nama + ' (' + currentUser.nisn + ' - ' + currentUser.kelas + ')';
+      document.getElementById('ujianAktifJudul').textContent = labelJenis(activeExam.jenis) + ' — ' + activeExam.mapel + ': ' + activeExam.materi;
+      document.getElementById('ujianAktifSub').textContent = 'Nama: ' + currentUser.nama + ' | Kelas: ' + currentUser.kelas + ' | NISN: ' + currentUser.nisn;
       document.getElementById('ruangUjianFullscreen').classList.remove('hidden');
+
+      hentikanTimerUjian();
+      sisaDetikUjian = (Number(activeExam.durasi) || 60) * 60;
+      updateTampilanTimer();
+      timerInterval = setInterval(function() {
+        if (!sedangUjian) return hentikanTimerUjian();
+        sisaDetikUjian--;
+        updateTampilanTimer();
+        if (sisaDetikUjian <= 0) {
+          hentikanTimerUjian();
+          alert('Waktu ujian telah habis! Jawaban Anda otomatis dikirim.');
+          kirimDanKunciUjian('Selesai (Waktu Habis)');
+        }
+      }, 1000);
+
       renderSoalKe(0);
     }
 
@@ -1454,10 +1606,55 @@
 
     function renderPanelNomor() {
       document.getElementById('panelNomorSoal').innerHTML = activeExam.soal.map(function(_, i) {
-        var terisi = jawabanSiswa[i] !== undefined && jawabanSiswa[i] !== '' && (!Array.isArray(jawabanSiswa[i]) || jawabanSiswa[i].length > 0);
+        var terisi = soalSudahTerjawab(i);
         var cls = i === currentSoalIdx ? 'bg-indigo-600 text-white border-indigo-600' : (terisi ? 'bg-emerald-100 text-emerald-700 border-emerald-400' : 'bg-white text-slate-600 border-slate-300');
         return '<button type="button" onclick="renderSoalKe(' + i + ')" class="w-8 h-8 rounded-lg text-xs font-bold border ' + cls + '">' + (i + 1) + '</button>';
       }).join('');
+      renderGridMenuSoal();
+    }
+
+    function renderGridMenuSoal() {
+      var grid = document.getElementById('gridMenuSoal');
+      var ringkas = document.getElementById('ringkasanStatusSoal');
+      if (!grid || !activeExam) return;
+      var sudah = 0;
+      var belum = 0;
+      grid.innerHTML = activeExam.soal.map(function(_, i) {
+        var terisi = soalSudahTerjawab(i);
+        if (terisi) sudah++; else belum++;
+        var cls = i === currentSoalIdx
+          ? 'bg-indigo-600 text-white border-indigo-600 shadow'
+          : (terisi ? 'bg-emerald-100 text-emerald-800 border-emerald-500' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100');
+        return '<button type="button" onclick="renderSoalKe(' + i + '); toggleMenuSoal(false);" class="h-11 rounded-xl text-sm font-bold border transition ' + cls + '">' + (i + 1) + '</button>';
+      }).join('');
+      if (ringkas) {
+        ringkas.textContent = sudah + ' sudah dijawab • ' + belum + ' belum dijawab (dari ' + activeExam.soal.length + ' soal)';
+      }
+    }
+
+    function toggleMenuSoal(forceState) {
+      var overlay = document.getElementById('menuSoalOverlay');
+      if (!overlay) return;
+      var willShow = typeof forceState === 'boolean' ? forceState : overlay.classList.contains('hidden');
+      if (willShow) {
+        renderGridMenuSoal();
+        overlay.classList.remove('hidden');
+      } else {
+        overlay.classList.add('hidden');
+      }
+    }
+
+    function keSoalBelumDijawab() {
+      if (!activeExam) return;
+      for (var i = 0; i < activeExam.soal.length; i++) {
+        if (!soalSudahTerjawab(i)) {
+          renderSoalKe(i);
+          toggleMenuSoal(false);
+          return;
+        }
+      }
+      alert('Semua soal sudah dijawab!');
+      toggleMenuSoal(false);
     }
 
     function navigasiSoal(step) {
@@ -1481,6 +1678,7 @@
     function kirimDanKunciUjian(statusLabel) {
       if (!sedangUjian || !activeExam) return;
       sedangUjian = false;
+      hentikanTimerUjian();
       var skor = hitungSkorAkhir();
       var nipGuru = currentUser.nipGuru;
 
@@ -1527,7 +1725,32 @@
       logout();
     }
 
+    function soalSudahTerjawab(idx) {
+      var val = jawabanSiswa[idx];
+      if (val === undefined || val === null) return false;
+      if (Array.isArray(val)) return val.length > 0;
+      if (typeof val === 'object') {
+        var soal = activeExam.soal[idx];
+        var jml = (soal && soal.pasangan) ? soal.pasangan.length : 0;
+        if (jml === 0) return Object.keys(val).length > 0;
+        for (var k = 0; k < jml; k++) {
+          if (!val[k]) return false;
+        }
+        return true;
+      }
+      return String(val).trim() !== '';
+    }
+
     function konfirmasiSelesaiUjian() {
+      var belum = [];
+      for (var i = 0; i < activeExam.soal.length; i++) {
+        if (!soalSudahTerjawab(i)) belum.push(i + 1);
+      }
+      if (belum.length > 0) {
+        alert('Masih ada soal yang belum dijawab (Nomor: ' + belum.join(', ') + ').\nSilakan lengkapi seluruh jawaban sebelum mengakhiri ujian!');
+        renderSoalKe(belum[0] - 1);
+        return;
+      }
       if (confirm('Yakin ingin menyelesaikan ujian dan mengirim jawaban?')) kirimDanKunciUjian('Selesai');
     }
 
