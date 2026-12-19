@@ -1567,12 +1567,72 @@
       }
     }
 
+    function getProgressKey_() {
+      if (!currentUser || !activeExam) return null;
+      return 'smartAsesmenProgress_' + currentUser.nipGuru + '_' + activeExam.id + '_' + currentUser.nisn;
+    }
+
+    function simpanProgresUjianSiswa(tampilNotif) {
+      var key = getProgressKey_();
+      if (!key) return;
+      try {
+        var payload = {
+          jawabanSiswa: jawabanSiswa,
+          currentSoalIdx: currentSoalIdx,
+          sisaDetikUjian: sisaDetikUjian,
+          jumlahPelanggaran: jumlahPelanggaran,
+          updatedAt: new Date().toLocaleTimeString('id-ID')
+        };
+        window.localStorage.setItem(key, JSON.stringify(payload));
+        if (tampilNotif) {
+          tampilkanToast('success', 'Progres jawaban tersimpan otomatis (' + payload.updatedAt + ')');
+        }
+      } catch (e) {
+        console.warn('Gagal menyimpan progres lokal:', e);
+      }
+    }
+
+    function hapusProgresUjianSiswa() {
+      var key = getProgressKey_();
+      if (!key) return;
+      try {
+        window.localStorage.removeItem(key);
+      } catch (e) {}
+    }
+
     function mulaiUjianFullscreen(exam) {
       activeExam = exam;
       currentSoalIdx = 0;
       jawabanSiswa = {};
       jumlahPelanggaran = 0;
       pelanggaranLockUntil = Date.now() + 1500;
+      sisaDetikUjian = (Number(activeExam.durasi) || 60) * 60;
+
+      // Cek apakah ada progres tersimpan sebelumnya (misal karena HP/laptop restart atau reload)
+      var key = getProgressKey_();
+      var restored = false;
+      if (key) {
+        try {
+          var savedRaw = window.localStorage.getItem(key);
+          if (savedRaw) {
+            var saved = JSON.parse(savedRaw);
+            if (saved && saved.jawabanSiswa && typeof saved.jawabanSiswa === 'object') {
+              jawabanSiswa = saved.jawabanSiswa;
+              if (typeof saved.currentSoalIdx === 'number' && saved.currentSoalIdx >= 0 && saved.currentSoalIdx < exam.soal.length) {
+                currentSoalIdx = saved.currentSoalIdx;
+              }
+              if (typeof saved.sisaDetikUjian === 'number' && saved.sisaDetikUjian > 0) {
+                sisaDetikUjian = saved.sisaDetikUjian;
+              }
+              if (typeof saved.jumlahPelanggaran === 'number' && saved.jumlahPelanggaran >= 0) {
+                jumlahPelanggaran = saved.jumlahPelanggaran;
+              }
+              restored = true;
+            }
+          }
+        } catch (e) {}
+      }
+
       sedangUjian = true;
       masukFullscreen();
       document.getElementById('ujianAktifJudul').textContent = labelJenis(activeExam.jenis) + ' — ' + activeExam.mapel + ': ' + activeExam.materi;
@@ -1580,12 +1640,15 @@
       document.getElementById('ruangUjianFullscreen').classList.remove('hidden');
 
       hentikanTimerUjian();
-      sisaDetikUjian = (Number(activeExam.durasi) || 60) * 60;
       updateTampilanTimer();
       timerInterval = setInterval(function() {
         if (!sedangUjian) return hentikanTimerUjian();
         sisaDetikUjian--;
         updateTampilanTimer();
+        // Simpan sisa waktu secara berkala setiap 10 detik
+        if (sisaDetikUjian > 0 && sisaDetikUjian % 10 === 0) {
+          simpanProgresUjianSiswa(false);
+        }
         if (sisaDetikUjian <= 0) {
           hentikanTimerUjian();
           alert('Waktu ujian telah habis! Jawaban Anda otomatis dikirim.');
@@ -1593,10 +1656,17 @@
         }
       }, 1000);
 
-      renderSoalKe(0);
+      renderSoalKe(currentSoalIdx);
+      if (restored) {
+        tampilkanToast('success', 'Progres ujian sebelumnya berhasil dipulihkan! Anda dapat melanjutkan.');
+      }
     }
 
     function renderSoalKe(idx) {
+      // Otomatis simpan jawaban soal sebelumnya saat berpindah nomor soal
+      if (sedangUjian && activeExam && idx !== currentSoalIdx) {
+        simpanProgresUjianSiswa(true);
+      }
       currentSoalIdx = idx;
       var total = activeExam.soal.length;
       var s = activeExam.soal[idx];
@@ -1653,7 +1723,7 @@
             '<option value="">-- Pilih Pasangan --</option>' + opts + '</select></div>';
         }).join('');
       } else {
-        area.innerHTML = '<textarea rows="5" placeholder="Tulis jawaban uraian Anda di sini..." class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" oninput="jawabanSiswa[' + idx + ']=this.value;renderPanelNomor();">' + (val || '') + '</textarea>';
+        area.innerHTML = '<textarea rows="5" placeholder="Tulis jawaban uraian Anda di sini..." class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" oninput="jawabanSiswa[' + idx + ']=this.value;simpanProgresUjianSiswa(false);renderPanelNomor();">' + (val || '') + '</textarea>';
       }
 
       document.getElementById('btnPrevSoal').disabled = idx === 0;
@@ -1669,12 +1739,14 @@
       } else {
         jawabanSiswa[idx] = jawabanSiswa[idx].filter(function(x) { return x !== h; });
       }
+      simpanProgresUjianSiswa(false);
       renderPanelNomor();
     }
 
     function setJodoh(idx, k, val) {
       if (!jawabanSiswa[idx]) jawabanSiswa[idx] = {};
       jawabanSiswa[idx][k] = val;
+      simpanProgresUjianSiswa(false);
       renderPanelNomor();
     }
 
@@ -1790,6 +1862,7 @@
         });
       }
 
+      hapusProgresUjianSiswa();
       keluarFullscreen();
       if (statusLabel.indexOf('Curang') !== -1) {
         alert('TERDETEKSI KECURANGAN!\nAnda meninggalkan layar ujian. Jawaban otomatis terkirim dengan skor sementara: ' + skor + '.');
@@ -1880,6 +1953,7 @@
       pelanggaranLockUntil = now + 2000;
 
       jumlahPelanggaran++;
+      simpanProgresUjianSiswa(false);
       if (jumlahPelanggaran <= MAX_KESEMPATAN_CURANG) {
         var sisa = MAX_KESEMPATAN_CURANG - jumlahPelanggaran;
         catatPelanggaranSiswa(alasan, 'Peringatan ' + jumlahPelanggaran + ' dari ' + MAX_KESEMPATAN_CURANG);
