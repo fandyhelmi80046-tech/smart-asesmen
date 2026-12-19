@@ -240,9 +240,17 @@
             <button type="submit" class="sm:col-span-3 bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold py-2 rounded-lg">+ Tambah Satu Siswa Manual</button>
           </form>
 
+          <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200">
+            <select id="filterKelasSiswa" onchange="renderDaftarSiswa()" class="border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white font-semibold text-slate-700">
+              <option value="SEMUA">Semua Kelas</option>
+            </select>
+            <input type="text" id="cariSiswaInput" oninput="renderDaftarSiswa()" placeholder="Cari NISN / Nama siswa..." class="flex-1 min-w-[140px] border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white" />
+            <span id="infoJmlSiswa" class="text-[11px] font-semibold text-slate-500 whitespace-nowrap">0 siswa</span>
+          </div>
+
           <div class="overflow-x-auto max-h-60">
             <table class="w-full text-xs text-left border-collapse">
-              <thead><tr class="bg-slate-100"><th class="p-2 border">NISN</th><th class="p-2 border">Nama</th><th class="p-2 border">Kelas</th></tr></thead>
+              <thead><tr class="bg-slate-100"><th class="p-2 border">NISN</th><th class="p-2 border">Nama</th><th class="p-2 border text-center">Kelas</th><th class="p-2 border text-center">Aksi</th></tr></thead>
               <tbody id="tbodyDaftarSiswa"></tbody>
             </table>
           </div>
@@ -757,10 +765,14 @@
       var el2 = document.getElementById('asesmenKelas');
       var el3 = document.getElementById('filterKelas');
       var el4 = document.getElementById('pasteSiswaKelas');
+      var el5 = document.getElementById('filterKelasSiswa');
       if (el1) el1.innerHTML = opts;
       if (el2) el2.innerHTML = opts;
       if (el3) el3.innerHTML = '<option value="SEMUA">Semua Kelas</option>' + opts;
       if (el4) el4.innerHTML = opts;
+      if (el5) el5.innerHTML = '<option value="SEMUA">Semua Kelas</option>' + opts;
+      var el6 = document.getElementById('editSiswaKelas');
+      if (el6) el6.innerHTML = opts;
     }
 
     function renderDropdownGuruSiswa() {
@@ -1134,9 +1146,7 @@
       }
 
       var listSiswa = db.siswa[nip] || [];
-      document.getElementById('tbodyDaftarSiswa').innerHTML = listSiswa.map(function(s) {
-        return '<tr><td class="p-2 border">' + s.nisn + '</td><td class="p-2 border">' + s.nama + '</td><td class="p-2 border">' + s.kelas + '</td></tr>';
-      }).join('');
+      renderDaftarSiswa();
 
       var manSiswa = document.getElementById('manualSiswa');
       if (listSiswa.length) {
@@ -1241,6 +1251,7 @@
       }
       var lines = text.split(/\r?\n/);
       var added = 0;
+      var skipped = 0;
       var nip = currentUser.nip;
       if (!db.siswa[nip]) db.siswa[nip] = [];
 
@@ -1257,16 +1268,22 @@
         var nama = parts[1];
         if (!nisn || !nama) continue;
 
-        var sudahAda = db.siswa[nip].some(function(s) { return s.nisn === nisn; });
+        var sudahAda = db.siswa[nip].some(function(s) { return String(s.nisn).trim() === nisn; });
         if (!sudahAda) {
           db.siswa[nip].push({ nisn: nisn, nama: nama, kelas: kelas });
           added++;
+        } else {
+          skipped++;
         }
       }
       document.getElementById('pasteSiswaText').value = '';
       refreshSemuaDataGuru();
       simpanSemuaKeDrive(true);
-      alert('Berhasil! ' + added + ' peserta didik baru kelas ' + kelas + ' telah didaftarkan & disimpan ke Google Sheets.');
+      var msg = 'Berhasil! ' + added + ' peserta didik baru kelas ' + kelas + ' telah didaftarkan & disimpan ke Google Sheets.';
+      if (skipped > 0) {
+        msg += '\n(' + skipped + ' data dilewati karena NISN sudah terdaftar.)';
+      }
+      alert(msg);
     }
 
     function toggleInputBobot() {
@@ -1512,14 +1529,122 @@
 
     function handleTambahSiswa(e) {
       e.preventDefault();
-      db.siswa[currentUser.nip].push({
-        nisn: document.getElementById('newSiswaNisn').value.trim(),
-        nama: document.getElementById('newSiswaNama').value.trim(),
-        kelas: document.getElementById('newSiswaKelas').value
+      var nip = currentUser.nip;
+      var nisn = document.getElementById('newSiswaNisn').value.trim();
+      var nama = document.getElementById('newSiswaNama').value.trim();
+      var kelas = document.getElementById('newSiswaKelas').value;
+      if (!db.siswa[nip]) db.siswa[nip] = [];
+
+      var existing = db.siswa[nip].find(function(s) {
+        return String(s.nisn).trim() === nisn;
+      });
+      if (existing) {
+        alert('NISN ' + nisn + ' sudah terdaftar atas nama ' + existing.nama + ' (' + existing.kelas + ')! Data ganda ditolak.');
+        return;
+      }
+
+      db.siswa[nip].push({
+        nisn: nisn,
+        nama: nama,
+        kelas: kelas
       });
       e.target.reset();
       refreshSemuaDataGuru();
       simpanSemuaKeDrive(true);
+      tampilkanToast('success', 'Siswa ' + nama + ' berhasil ditambahkan!');
+    }
+
+    function renderDaftarSiswa() {
+      if (!currentUser || currentUser.role !== 'guru') return;
+      var nip = currentUser.nip;
+      var listSiswa = db.siswa[nip] || [];
+      var fKelasEl = document.getElementById('filterKelasSiswa');
+      var fCariEl = document.getElementById('cariSiswaInput');
+      var infoEl = document.getElementById('infoJmlSiswa');
+      var tbody = document.getElementById('tbodyDaftarSiswa');
+      if (!tbody) return;
+
+      var fKelas = fKelasEl ? fKelasEl.value : 'SEMUA';
+      var q = fCariEl ? fCariEl.value.trim().toLowerCase() : '';
+
+      var filtered = [];
+      for (var i = 0; i < listSiswa.length; i++) {
+        var s = listSiswa[i];
+        if (fKelas !== 'SEMUA' && s.kelas !== fKelas) continue;
+        if (q && (String(s.nisn).toLowerCase().indexOf(q) === -1 && String(s.nama).toLowerCase().indexOf(q) === -1)) continue;
+        filtered.push({ idx: i, data: s });
+      }
+
+      if (infoEl) infoEl.textContent = filtered.length + ' siswa';
+
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="p-4 text-center text-slate-400 italic border">Tidak ada data siswa yang cocok.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(function(item) {
+        var s = item.data;
+        var idx = item.idx;
+        return '<tr>' +
+          '<td class="p-2 border">' + s.nisn + '</td>' +
+          '<td class="p-2 border font-medium">' + s.nama + '</td>' +
+          '<td class="p-2 border text-center">' + s.kelas + '</td>' +
+          '<td class="p-2 border text-center whitespace-nowrap">' +
+            '<button type="button" onclick="bukaModalEditSiswa(' + idx + ')" class="text-[10px] bg-amber-100 hover:bg-amber-200 text-amber-800 font-semibold px-2 py-1 rounded mr-1">Edit</button>' +
+            '<button type="button" onclick="hapusDataSiswa(' + idx + ')" class="text-[10px] bg-rose-100 hover:bg-rose-200 text-rose-700 font-semibold px-2 py-1 rounded">Hapus</button>' +
+          '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    function bukaModalEditSiswa(idx) {
+      var nip = currentUser.nip;
+      var s = (db.siswa[nip] || [])[idx];
+      if (!s) return;
+      document.getElementById('editSiswaIdx').value = idx;
+      document.getElementById('editSiswaNisn').value = s.nisn;
+      document.getElementById('editSiswaNama').value = s.nama;
+      document.getElementById('editSiswaKelas').value = s.kelas;
+      document.getElementById('modalEditSiswa').classList.remove('hidden');
+    }
+
+    function tutupModalEditSiswa() {
+      document.getElementById('modalEditSiswa').classList.add('hidden');
+    }
+
+    function simpanEditSiswa(e) {
+      e.preventDefault();
+      var nip = currentUser.nip;
+      var idx = Number(document.getElementById('editSiswaIdx').value);
+      var newNisn = document.getElementById('editSiswaNisn').value.trim();
+      var newNama = document.getElementById('editSiswaNama').value.trim();
+      var newKelas = document.getElementById('editSiswaKelas').value;
+
+      if (!newNisn || !newNama) return;
+      var list = db.siswa[nip] || [];
+      var duplikat = list.some(function(x, i) { return i !== idx && String(x.nisn) === newNisn; });
+      if (duplikat) {
+        alert('NISN ' + newNisn + ' sudah digunakan oleh siswa lain!');
+        return;
+      }
+
+      list[idx] = { nisn: newNisn, nama: newNama, kelas: newKelas };
+      tutupModalEditSiswa();
+      refreshSemuaDataGuru();
+      simpanSemuaKeDrive(true);
+      tampilkanToast('success', 'Data siswa berhasil diperbarui!');
+    }
+
+    function hapusDataSiswa(idx) {
+      var nip = currentUser.nip;
+      var list = db.siswa[nip] || [];
+      var s = list[idx];
+      if (!s) return;
+      if (!confirm('Hapus data siswa ' + s.nama + ' (' + s.nisn + ' - ' + s.kelas + ')?')) return;
+      list.splice(idx, 1);
+      refreshSemuaDataGuru();
+      simpanSemuaKeDrive(true);
+      tampilkanToast('success', 'Data siswa ' + s.nama + ' berhasil dihapus.');
     }
 
     function eksporCsvSiswa() {
@@ -2122,6 +2247,35 @@
       pasangSensorAntiCurang();
     });
   </script>
+
+  <!-- MODAL EDIT DATA SISWA -->
+  <div id="modalEditSiswa" class="hidden fixed inset-0 bg-slate-900/50 z-[90] flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="bg-indigo-700 text-white px-5 py-3.5 flex items-center justify-between">
+        <h4 class="font-bold text-sm sm:text-base">Edit Data Peserta Didik</h4>
+        <button type="button" onclick="tutupModalEditSiswa()" class="bg-white/15 hover:bg-white/25 rounded-lg px-2.5 py-1 text-xs font-bold">✕</button>
+      </div>
+      <form id="formEditSiswa" onsubmit="simpanEditSiswa(event)" class="p-5 space-y-3">
+        <input type="hidden" id="editSiswaIdx" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">NISN</label>
+          <input type="text" id="editSiswaNisn" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap</label>
+          <input type="text" id="editSiswaNama" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Kelas</label>
+          <select id="editSiswaKelas" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="tutupModalEditSiswa()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-200 hover:bg-slate-300 text-slate-700">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- TOAST / NOTIFIKASI MENGAMBANG (AUTO-SAVE STATUS) -->
   <div id="toastSimpan" class="hidden fixed bottom-5 right-5 z-[100] flex items-center gap-3 px-4 py-3 rounded-xl shadow-xl border text-xs sm:text-sm font-semibold transition-all duration-300 no-print">
